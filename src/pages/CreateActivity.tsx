@@ -1,21 +1,28 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "@/components/Header";
+import { toast } from "sonner";
+import {
+  AlertCircle,
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Info,
+  ListChecks,
+  Loader2,
+  MessageSquareText,
+  Plus,
+  Save,
+  Send,
+  TextCursorInput,
+  Trash2,
+  X,
+} from "lucide-react";
+import AppShell from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/app/kit";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import {
-  ListChecks,
-  TextCursorInput,
-  MessageSquareText,
-  ChevronUp,
-  ChevronDown,
-  Trash2,
-  ChevronRight,
-  Loader2,
-} from "lucide-react";
 
 type QuestionType = "multipla_escolha" | "lacuna" | "aberta";
 
@@ -64,6 +71,20 @@ const emptyQuestion = (tipo: QuestionType): Question => ({
   aceitarSemAcento: true,
   expanded: true,
 });
+
+const StepBadge = ({ n }: { n: number }) => (
+  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-extrabold text-primary-foreground">
+    {n}
+  </span>
+);
+
+const fieldError = (msg?: string) =>
+  msg ? (
+    <p className="flex items-center gap-1.5 text-xs font-medium text-destructive" role="alert">
+      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+      {msg}
+    </p>
+  ) : null;
 
 const CreateActivity = () => {
   const navigate = useNavigate();
@@ -289,264 +310,396 @@ const CreateActivity = () => {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header
-        rightContent={
-          <button onClick={() => {
-            if (dirty && !window.confirm("Você tem alterações não salvas. Deseja sair?")) return;
-            navigate("/professor");
-          }} className="text-sm text-primary-foreground/80 hover:text-primary-foreground">
-            ← Voltar
-          </button>
-        }
-      />
-      <main className="container py-6 max-w-2xl space-y-6">
-        <h1 className="text-xl font-bold text-foreground">Nova atividade</h1>
+  const handleBack = () => {
+    if (dirty && !window.confirm("Você tem alterações não salvas. Deseja sair?")) return;
+    navigate("/professor");
+  };
 
-        {/* Basic info card */}
-        <div className="fluenco-card space-y-4">
-          <div className="space-y-1">
-            <label className="text-sm font-semibold text-foreground">Título</label>
+  return (
+    <AppShell width="lg">
+      <div className="animate-fade-up space-y-6 pb-28 lg:pb-0">
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="-ml-1 inline-flex min-h-9 items-center gap-1.5 rounded-lg px-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Voltar ao painel
+          </button>
+          <PageHeader
+            eyebrow="Painel do professor"
+            title="Nova atividade"
+            subtitle="Defina a turma e o prazo, monte as questões e publique para os alunos."
+          />
+        </div>
+
+        {/* ------------------------- 1. Informações ------------------------- */}
+        <section className="fluenco-card space-y-5">
+          <div className="flex items-center gap-3">
+            <StepBadge n={1} />
+            <div>
+              <h2 className="font-extrabold tracking-tight text-foreground">Informações básicas</h2>
+              <p className="text-xs text-muted-foreground">Título, turma e prazo de entrega</p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="titulo" className="fluenco-label">Título</label>
             <input
+              id="titulo"
               type="text"
               placeholder="Ex: Les verbes du premier groupe"
               value={titulo}
               onChange={(e) => { setTitulo(e.target.value); markDirty(); }}
               disabled={saving}
-              className="flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-50"
+              aria-invalid={Boolean(errors.titulo)}
+              className={`fluenco-input ${errors.titulo ? "border-destructive" : ""}`}
             />
-            {errors.titulo && <p className="text-xs text-destructive">{errors.titulo}</p>}
+            {fieldError(errors.titulo)}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-sm font-semibold text-foreground">Turma</label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="turma" className="fluenco-label">Turma</label>
               {loadingTurmas ? (
-                <Skeleton className="h-10 w-full rounded-xl" />
+                <Skeleton className="h-12 w-full rounded-xl" />
               ) : turmas.length === 0 ? (
-                <p className="text-xs text-muted-foreground bg-accent/10 rounded-xl p-3">
+                <p className="flex items-start gap-2 rounded-xl bg-accent-soft p-3 text-xs font-medium text-streak-text">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                   Você não possui turmas vinculadas. Solicite ao coordenador do CEL.
                 </p>
               ) : (
                 <select
+                  id="turma"
                   value={turmaSelecionada}
                   onChange={(e) => { setTurmaSelecionada(e.target.value); markDirty(); }}
                   disabled={saving}
-                  className="flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-50"
+                  className="fluenco-input"
                 >
                   {turmas.map((t) => (
                     <option key={t.id} value={t.id}>{t.nome}</option>
                   ))}
                 </select>
               )}
-              {errors.turma && <p className="text-xs text-destructive">{errors.turma}</p>}
+              {fieldError(errors.turma)}
             </div>
-            <div className="space-y-1">
-              <label className="text-sm font-semibold text-foreground">Prazo</label>
+            <div className="space-y-1.5">
+              <label htmlFor="prazo" className="fluenco-label">Prazo</label>
               <input
+                id="prazo"
                 type="date"
                 value={prazo}
                 onChange={(e) => { setPrazo(e.target.value); markDirty(); }}
                 disabled={saving}
-                className="flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-50"
+                aria-invalid={Boolean(errors.prazo)}
+                className={`fluenco-input ${errors.prazo ? "border-destructive" : ""}`}
               />
-              {errors.prazo && <p className="text-xs text-destructive">{errors.prazo}</p>}
+              {fieldError(errors.prazo)}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Questions section */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-foreground">Questões ({questoes.length})</h2>
-            {errors.questoes && <p className="text-xs text-destructive">{errors.questoes}</p>}
+        {/* ------------------------- 2. Questões ------------------------- */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-3">
+            <StepBadge n={2} />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-extrabold tracking-tight text-foreground">
+                Questões <span className="text-muted-foreground">({questoes.length})</span>
+              </h2>
+              <p className="text-xs text-muted-foreground">Toque numa questão para expandir ou recolher</p>
+            </div>
           </div>
+          {fieldError(errors.questoes)}
 
-          {questoes.map((q, qi) => (
-            <div key={qi} className="fluenco-card space-y-3 overflow-hidden">
-              {/* Question header */}
-              <div
-                className="flex items-center gap-2 cursor-pointer select-none"
-                onClick={() => toggleExpand(qi)}
-              >
-                <ChevronRight className={`h-4 w-4 text-muted-foreground transition-transform ${q.expanded ? "rotate-90" : ""}`} />
-                <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
-                  {typeConfig[q.tipo].label}
-                </span>
-                <span className="text-sm text-foreground truncate flex-1">
-                  {q.enunciado || `Questão ${qi + 1}`}
-                </span>
-                <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => moveQuestion(qi, -1)} disabled={qi === 0 || saving} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
-                    <ChevronUp className="h-4 w-4" />
-                  </button>
-                  <button onClick={() => moveQuestion(qi, 1)} disabled={qi === questoes.length - 1 || saving} className="p-1 text-muted-foreground hover:text-foreground disabled:opacity-30">
-                    <ChevronDown className="h-4 w-4" />
-                  </button>
-                  <button onClick={() => removeQuestion(qi)} disabled={saving} className="p-1 text-destructive hover:text-destructive/80 disabled:opacity-30">
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
+          {questoes.length > 0 && (
+            <ol className="space-y-3">
+              {questoes.map((q, qi) => {
+                const cfg = typeConfig[q.tipo];
+                const TypeIcon = cfg.icon;
+                const hasError = Boolean(errors.questaoErrors[qi]);
+                return (
+                  <li
+                    key={qi}
+                    className={`fluenco-card overflow-hidden p-0 sm:p-0 ${hasError ? "border-destructive/60 ring-2 ring-destructive/15" : ""}`}
+                  >
+                    {/* Question header */}
+                    <div className="flex items-center gap-2 p-3 sm:p-4">
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(qi)}
+                        aria-expanded={q.expanded}
+                        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl text-left"
+                      >
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-sm font-extrabold text-primary">
+                          {qi + 1}
+                        </span>
+                        <span className="min-w-0 flex-1 space-y-1">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-streak-text">
+                            <TypeIcon className="h-3 w-3" />
+                            {cfg.label}
+                          </span>
+                          <span className="block truncate text-sm font-semibold text-foreground">
+                            {q.enunciado || <span className="font-normal text-muted-foreground">Questão {qi + 1}</span>}
+                          </span>
+                        </span>
+                        <ChevronDown
+                          className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${q.expanded ? "rotate-180" : ""}`}
+                        />
+                      </button>
+                      <div className="flex shrink-0 items-center border-l border-border/70 pl-1 sm:pl-2">
+                        <button
+                          type="button"
+                          onClick={() => moveQuestion(qi, -1)}
+                          disabled={qi === 0 || saving}
+                          aria-label={`Mover questão ${qi + 1} para cima`}
+                          className="flex h-10 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 sm:w-10"
+                        >
+                          <ChevronUp className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveQuestion(qi, 1)}
+                          disabled={qi === questoes.length - 1 || saving}
+                          aria-label={`Mover questão ${qi + 1} para baixo`}
+                          className="flex h-10 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30 sm:w-10"
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeQuestion(qi)}
+                          disabled={saving}
+                          aria-label={`Remover questão ${qi + 1}`}
+                          className="flex h-10 w-9 items-center justify-center rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-30 sm:w-10"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
 
-              {errors.questaoErrors[qi] && (
-                <p className="text-xs text-destructive">{errors.questaoErrors[qi]}</p>
-              )}
+                    {hasError && (
+                      <div className="px-3 pb-3 sm:px-4">{fieldError(errors.questaoErrors[qi])}</div>
+                    )}
 
-              {q.expanded && (
-                <div className="space-y-3 pt-1">
-                  <input
-                    type="text"
-                    placeholder="Enunciado da questão"
-                    value={q.enunciado}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      const updates: Partial<Question> = { enunciado: val };
-                      if (q.tipo === "lacuna") {
-                        updates.respostaLacuna = extractBracketAnswer(val);
-                      }
-                      updateQuestion(qi, updates);
-                    }}
-                    disabled={saving}
-                    className="flex h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-50"
-                  />
-
-                  <div className="flex items-center gap-2">
-                    <label className="text-xs text-muted-foreground">Pontos:</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={100}
-                      value={q.pontos}
-                      onChange={(e) => updateQuestion(qi, { pontos: parseInt(e.target.value) || 10 })}
-                      disabled={saving}
-                      className="h-8 w-20 rounded-lg border border-border bg-background px-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors disabled:opacity-50"
-                    />
-                  </div>
-
-                  {/* Multiple choice */}
-                  {q.tipo === "multipla_escolha" && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">Clique no radio para marcar a alternativa correta:</p>
-                      {q.alternativas.map((alt, ai) => (
-                        <div key={ai} className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setCorrectAlternative(qi, ai)}
-                            disabled={saving}
-                            className={`flex-shrink-0 h-5 w-5 rounded-full border-2 flex items-center justify-center transition-colors ${
-                              alt.correta
-                                ? "border-success bg-success"
-                                : "border-border hover:border-primary"
-                            } disabled:opacity-50`}
-                          >
-                            {alt.correta && <div className="h-2 w-2 rounded-full bg-white" />}
-                          </button>
+                    {q.expanded && (
+                      <div className="space-y-4 border-t border-border/70 bg-muted/20 p-3 sm:p-4">
+                        <div className="space-y-1.5">
+                          <label htmlFor={`enunciado-${qi}`} className="fluenco-label">Enunciado</label>
                           <input
+                            id={`enunciado-${qi}`}
                             type="text"
-                            placeholder={`Alternativa ${String.fromCharCode(65 + ai)}`}
-                            value={alt.texto}
-                            onChange={(e) => updateAlternative(qi, ai, { texto: e.target.value })}
+                            placeholder="Enunciado da questão"
+                            value={q.enunciado}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const updates: Partial<Question> = { enunciado: val };
+                              if (q.tipo === "lacuna") {
+                                updates.respostaLacuna = extractBracketAnswer(val);
+                              }
+                              updateQuestion(qi, updates);
+                            }}
                             disabled={saving}
-                            className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors disabled:opacity-50"
+                            className="fluenco-input"
                           />
                         </div>
-                      ))}
-                    </div>
-                  )}
 
-                  {/* Lacuna */}
-                  {q.tipo === "lacuna" && (
-                    <div className="space-y-2">
-                      <p className="text-xs text-muted-foreground">
-                        Use [ ] para indicar a lacuna. Ex: Nous [allons] au marché
-                      </p>
-                      <div className="flex items-center gap-2">
-                        <label className="text-xs text-muted-foreground whitespace-nowrap">Resposta correta:</label>
-                        <input
-                          type="text"
-                          value={q.respostaLacuna}
-                          onChange={(e) => updateQuestion(qi, { respostaLacuna: e.target.value })}
-                          disabled={saving}
-                          className="flex h-9 w-full rounded-lg border border-border bg-background px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 transition-colors disabled:opacity-50"
-                        />
+                        <div className="flex items-center gap-3">
+                          <label htmlFor={`pontos-${qi}`} className="fluenco-label">Pontos</label>
+                          <input
+                            id={`pontos-${qi}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={100}
+                            value={q.pontos}
+                            onChange={(e) => updateQuestion(qi, { pontos: parseInt(e.target.value) || 10 })}
+                            disabled={saving}
+                            className="fluenco-input h-11 w-24 text-center font-bold"
+                          />
+                        </div>
+
+                        {/* Multiple choice */}
+                        {q.tipo === "multipla_escolha" && (
+                          <fieldset role="radiogroup" className="space-y-2">
+                            <legend className="mb-2 text-xs text-muted-foreground">
+                              Toque no círculo para marcar a alternativa correta:
+                            </legend>
+                            {q.alternativas.map((alt, ai) => {
+                              const letter = String.fromCharCode(65 + ai);
+                              return (
+                                <div
+                                  key={ai}
+                                  className={`flex items-center gap-1 rounded-xl border bg-card pr-1.5 transition-colors ${
+                                    alt.correta ? "border-success ring-2 ring-success/15" : "border-border"
+                                  }`}
+                                >
+                                  <button
+                                    type="button"
+                                    onClick={() => setCorrectAlternative(qi, ai)}
+                                    disabled={saving}
+                                    role="radio"
+                                    aria-checked={alt.correta}
+                                    aria-label={`Marcar alternativa ${letter} como correta`}
+                                    className="flex h-12 w-12 shrink-0 items-center justify-center disabled:opacity-50"
+                                  >
+                                    <span
+                                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 transition-colors ${
+                                        alt.correta ? "border-success bg-success text-white" : "border-border hover:border-primary"
+                                      }`}
+                                    >
+                                      {alt.correta && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                                    </span>
+                                  </button>
+                                  <span className="w-4 shrink-0 text-xs font-extrabold text-muted-foreground">{letter}</span>
+                                  <input
+                                    type="text"
+                                    placeholder={`Alternativa ${letter}`}
+                                    aria-label={`Alternativa ${letter}`}
+                                    value={alt.texto}
+                                    onChange={(e) => updateAlternative(qi, ai, { texto: e.target.value })}
+                                    disabled={saving}
+                                    className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-2 text-sm text-foreground placeholder:text-muted-foreground/80 focus:bg-muted/40 focus:outline-none disabled:opacity-50"
+                                  />
+                                  {alt.correta && (
+                                    <span className="hidden shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-[11px] font-bold text-success sm:inline">
+                                      Correta
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </fieldset>
+                        )}
+
+                        {/* Lacuna */}
+                        {q.tipo === "lacuna" && (
+                          <div className="space-y-3">
+                            <p className="flex items-start gap-2 rounded-xl bg-primary-soft p-3 text-xs text-primary">
+                              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                              <span>
+                                Use [ ] para indicar a lacuna. Ex: <span className="font-semibold">Nous [allons] au marché</span>
+                              </span>
+                            </p>
+                            <div className="space-y-1.5">
+                              <label htmlFor={`lacuna-${qi}`} className="fluenco-label">Resposta correta</label>
+                              <input
+                                id={`lacuna-${qi}`}
+                                type="text"
+                                value={q.respostaLacuna}
+                                onChange={(e) => updateQuestion(qi, { respostaLacuna: e.target.value })}
+                                disabled={saving}
+                                className="fluenco-input"
+                              />
+                            </div>
+                            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-foreground">
+                              <input
+                                type="checkbox"
+                                checked={q.aceitarSemAcento}
+                                onChange={(e) => updateQuestion(qi, { aceitarSemAcento: e.target.checked })}
+                                disabled={saving}
+                                className="h-5 w-5 rounded accent-[hsl(var(--primary))]"
+                              />
+                              Aceitar resposta sem acento
+                            </label>
+                          </div>
+                        )}
+
+                        {/* Aberta */}
+                        {q.tipo === "aberta" && (
+                          <p className="flex items-start gap-2 rounded-xl bg-muted p-3 text-xs text-muted-foreground">
+                            <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0" />
+                            O aluno responderá livremente. A correção será feita manualmente pelo professor.
+                          </p>
+                        )}
                       </div>
-                      <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={q.aceitarSemAcento}
-                          onChange={(e) => updateQuestion(qi, { aceitarSemAcento: e.target.checked })}
-                          disabled={saving}
-                          className="rounded"
-                        />
-                        Aceitar resposta sem acento
-                      </label>
-                    </div>
-                  )}
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
 
-                  {/* Aberta */}
-                  {q.tipo === "aberta" && (
-                    <p className="text-xs text-muted-foreground italic">
-                      O aluno responderá livremente. A correção será feita manualmente pelo professor.
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Add question */}
-        {showTypeSelector ? (
-          <div className="grid grid-cols-3 gap-3">
-            {(Object.entries(typeConfig) as [QuestionType, typeof typeConfig[QuestionType]][]).map(([tipo, cfg]) => {
-              const Icon = cfg.icon;
-              return (
+          {/* Add question */}
+          {showTypeSelector ? (
+            <div className="fluenco-card space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-bold text-foreground">Escolha o tipo da questão</p>
                 <button
-                  key={tipo}
-                  onClick={() => addQuestion(tipo)}
-                  disabled={saving}
-                  className="fluenco-card flex flex-col items-center gap-2 p-4 hover:border-primary hover:bg-primary/5 transition-colors cursor-pointer disabled:opacity-50"
+                  type="button"
+                  onClick={() => setShowTypeSelector(false)}
+                  className="btn btn-sm btn-ghost text-muted-foreground"
                 >
-                  <Icon className="h-6 w-6 text-primary" />
-                  <span className="text-xs font-semibold text-foreground">{cfg.label}</span>
-                  <span className="text-[10px] text-muted-foreground text-center">{cfg.description}</span>
+                  <X className="h-4 w-4" />
+                  Cancelar
                 </button>
-              );
-            })}
-          </div>
-        ) : (
-          <button
-            onClick={() => setShowTypeSelector(true)}
-            disabled={saving}
-            className="w-full h-11 rounded-xl border-2 border-dashed border-border text-sm font-semibold text-muted-foreground hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
-          >
-            + Adicionar questão
-          </button>
-        )}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
+                {(Object.entries(typeConfig) as [QuestionType, typeof typeConfig[QuestionType]][]).map(([tipo, c]) => {
+                  const Icon = c.icon;
+                  return (
+                    <button
+                      key={tipo}
+                      type="button"
+                      onClick={() => addQuestion(tipo)}
+                      disabled={saving}
+                      className="flex min-h-14 items-center gap-3 rounded-xl border border-border bg-card p-3 text-left transition-colors hover:border-primary hover:bg-primary-soft disabled:opacity-50 sm:flex-col sm:items-center sm:p-4 sm:text-center"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold text-foreground">{c.label}</span>
+                        <span className="block text-xs text-muted-foreground">{c.description}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowTypeSelector(true)}
+              disabled={saving}
+              className="flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/30 bg-primary-soft/50 text-sm font-bold text-primary transition-colors hover:border-primary hover:bg-primary-soft disabled:opacity-50"
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.5} />
+              Adicionar questão
+            </button>
+          )}
+        </section>
+      </div>
 
-        {/* Action buttons */}
-        <div className="flex gap-3 pb-8">
+      {/* Ações — fora do bloco animado para o "fixed" funcionar no celular */}
+      <div className="fixed inset-x-0 bottom-[calc(var(--bottomnav-h)+env(safe-area-inset-bottom))] z-30 border-t border-border bg-card/95 px-4 py-3 shadow-nav backdrop-blur supports-[backdrop-filter]:bg-card/85 lg:static lg:z-auto lg:mt-6 lg:rounded-2xl lg:border lg:bg-card lg:p-5 lg:shadow-soft lg:backdrop-blur-none">
+        <div className="mx-auto flex max-w-4xl gap-3 lg:items-center">
+          <p className="hidden flex-1 text-sm text-muted-foreground lg:block">
+            {questoes.length} {questoes.length === 1 ? "questão" : "questões"} · Revise tudo antes de publicar.
+          </p>
           <button
+            type="button"
             onClick={() => handleSave(false)}
             disabled={saving || turmas.length === 0}
-            className="flex-1 h-11 rounded-xl border border-border bg-background text-sm font-semibold text-foreground hover:bg-muted transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="btn btn-muted flex-1 lg:flex-none"
           >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            Salvar rascunho
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            <span className="sm:hidden">Rascunho</span>
+            <span className="hidden sm:inline">Salvar rascunho</span>
           </button>
           <button
+            type="button"
             onClick={() => handleSave(true)}
             disabled={saving || turmas.length === 0}
-            className="flex-1 h-11 rounded-xl bg-accent text-accent-foreground text-sm font-semibold hover:opacity-90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+            className="btn btn-accent flex-[1.4] lg:flex-none"
           >
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             Publicar atividade
           </button>
         </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

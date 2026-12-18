@@ -26,6 +26,8 @@ export default {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",
           hover: "hsl(var(--primary-hover))",
+          deep: "hsl(var(--primary-deep))",
+          soft: "hsl(var(--primary-soft))",
         },
         secondary: {
           DEFAULT: "hsl(var(--secondary))",
@@ -43,6 +45,7 @@ export default {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
           hover: "hsl(var(--accent-hover))",
+          soft: "hsl(var(--accent-soft))",
         },
         popover: {
           DEFAULT: "hsl(var(--popover))",
@@ -79,7 +82,15 @@ export default {
           ring: "hsl(var(--sidebar-ring))",
         },
       },
+      boxShadow: {
+        soft: "0 1px 2px hsl(224 40% 20% / 0.04), 0 6px 20px -8px hsl(224 40% 20% / 0.10)",
+        lift: "0 2px 4px hsl(224 40% 20% / 0.06), 0 16px 40px -12px hsl(224 50% 25% / 0.22)",
+        nav: "0 -6px 24px -12px hsl(224 40% 20% / 0.18)",
+      },
       borderRadius: {
+        xl: "calc(var(--radius) + 0.125rem)",
+        "2xl": "calc(var(--radius) + 0.375rem)",
+        "3xl": "calc(var(--radius) + 0.875rem)",
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
@@ -97,6 +108,24 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.7" },
         },
+        "fade-up": {
+          from: { opacity: "0", transform: "translateY(8px)" },
+          to: { opacity: "1", transform: "translateY(0)" },
+        },
+        "pop-in": {
+          "0%": { opacity: "0", transform: "scale(0.92)" },
+          "60%": { opacity: "1", transform: "scale(1.03)" },
+          "100%": { transform: "scale(1)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-6px)" },
+        },
+        flicker: {
+          "0%, 100%": { transform: "scale(1) rotate(0deg)" },
+          "25%": { transform: "scale(1.06) rotate(-3deg)" },
+          "75%": { transform: "scale(0.97) rotate(2deg)" },
+        },
         "streak-pulse": {
           "0%, 100%": { transform: "scale(1)", color: "hsl(var(--streak-text))" },
           "50%": { transform: "scale(1.3)", color: "hsl(var(--accent))" },
@@ -107,6 +136,10 @@ export default {
         "accordion-up": "accordion-up 0.2s ease-out",
         "pulse-soft": "pulse-soft 2s ease-in-out infinite",
         "streak-pulse": "streak-pulse 600ms ease-in-out",
+        "fade-up": "fade-up 0.35s ease-out both",
+        "pop-in": "pop-in 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both",
+        float: "float 4s ease-in-out infinite",
+        flicker: "flicker 2.4s ease-in-out infinite",
       },
     },
   },

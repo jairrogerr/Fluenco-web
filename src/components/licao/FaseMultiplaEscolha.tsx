@@ -1,5 +1,6 @@
 import { useState } from "react";
-import ProgressBar from "@/components/ProgressBar";
+import { ArrowRight, Check, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Questao {
   enunciado: string;
@@ -11,6 +12,23 @@ interface Props {
   conteudo: { questoes: Questao[] };
   onConcluido: (acertos: number, total: number) => void;
 }
+
+const LETRAS = ["A", "B", "C", "D", "E", "F"];
+
+/** Barra de ações fixa no rodapé (fica no alcance do polegar no celular). */
+const ActionBar = ({ tone, children }: { tone?: "success" | "error" | null; children: React.ReactNode }) => (
+  <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card shadow-nav">
+    <div
+      className={cn(
+        "transition-colors",
+        tone === "success" && "bg-success/10",
+        tone === "error" && "bg-destructive/10",
+      )}
+    >
+      <div className="mx-auto w-full max-w-xl space-y-3 px-4 py-3 sm:px-6">{children}</div>
+    </div>
+  </div>
+);
 
 const FaseMultiplaEscolha = ({ conteudo, onConcluido }: Props) => {
   const [idx, setIdx] = useState(0);
@@ -37,57 +55,136 @@ const FaseMultiplaEscolha = ({ conteudo, onConcluido }: Props) => {
     setTravada(false);
   };
 
+  const acertouAtual = travada && selecionada === q.correta;
+  const ultima = idx + 1 >= total;
+
   return (
-    <div className="space-y-4">
-      <div className="space-y-1">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span>Questão {idx + 1} de {total}</span>
-          <span>{acertos} acerto(s)</span>
+    <div key={idx} className="space-y-5 animate-fade-up">
+      {/* Contador + segmentos */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between text-xs font-bold">
+          <span className="text-muted-foreground">
+            Questão <span className="text-foreground">{idx + 1}</span> de {total}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-success/10 px-2.5 py-1 text-success">
+            <Check className="h-3.5 w-3.5" strokeWidth={3} />
+            {acertos} acerto(s)
+          </span>
         </div>
-        <ProgressBar value={((idx + (travada ? 1 : 0)) / total) * 100} />
+        <div className="flex gap-1.5" aria-hidden="true">
+          {conteudo.questoes.map((_, i) => (
+            <span
+              key={i}
+              className={cn(
+                "h-1.5 flex-1 rounded-full transition-colors",
+                i < idx || (i === idx && travada) ? "bg-primary" : i === idx ? "bg-primary/35" : "bg-muted",
+              )}
+            />
+          ))}
+        </div>
       </div>
 
-      <p className="font-medium">{q.enunciado}</p>
+      <h2 className="text-xl font-extrabold leading-snug text-foreground sm:text-2xl">{q.enunciado}</h2>
 
-      <div className="space-y-2">
+      <div className="space-y-3" role="group" aria-label="Alternativas">
         {q.alternativas.map((alt, i) => {
-          let style = "border-border hover:border-primary/40";
+          const isSel = i === selecionada;
+          const isCorreta = i === q.correta;
+
+          let card = "border-border bg-card shadow-[0_2px_0_0_hsl(var(--border))] hover:border-primary/40 hover:bg-primary-soft/50";
+          let badge = "border-border bg-card text-muted-foreground";
+          let icon: React.ReactNode = LETRAS[i] ?? i + 1;
+
           if (travada) {
-            if (i === q.correta) style = "border-success bg-success/10 text-success font-medium";
-            else if (i === selecionada) style = "border-destructive bg-destructive/10 text-destructive";
-            else style = "border-border opacity-50";
-          } else if (i === selecionada) {
-            style = "border-primary bg-primary/5";
+            if (isCorreta) {
+              card = "border-success bg-success/10 text-foreground";
+              badge = "border-success bg-success text-success-foreground";
+              icon = <Check className="h-5 w-5" strokeWidth={3} />;
+            } else if (isSel) {
+              card = "border-destructive bg-destructive/10 text-foreground";
+              badge = "border-destructive bg-destructive text-destructive-foreground";
+              icon = <X className="h-5 w-5" strokeWidth={3} />;
+            } else {
+              card = "border-border bg-card opacity-50";
+            }
+          } else if (isSel) {
+            card = "border-primary bg-primary-soft text-primary shadow-[0_2px_0_0_hsl(var(--primary))]";
+            badge = "border-primary bg-primary text-primary-foreground";
           }
+
           return (
             <button
               key={i}
+              type="button"
               onClick={() => !travada && setSelecionada(i)}
               disabled={travada}
-              className={`w-full text-left px-4 py-3 rounded-lg border text-sm transition-all ${style}`}
+              aria-pressed={isSel}
+              className={cn(
+                "flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-base font-semibold transition-all active:scale-[0.99] disabled:cursor-default",
+                card,
+              )}
             >
-              {alt}
+              <span
+                className={cn(
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 text-sm font-extrabold transition-colors",
+                  badge,
+                )}
+              >
+                {icon}
+              </span>
+              <span className="min-w-0 flex-1" lang="fr">
+                {alt}
+              </span>
             </button>
           );
         })}
       </div>
 
-      {!travada ? (
-        <button
-          onClick={confirmar}
-          disabled={selecionada === null}
-          className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50"
-        >
-          Confirmar
-        </button>
-      ) : (
-        <button
-          onClick={proxima}
-          className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
-        >
-          {idx + 1 >= total ? "Concluir fase" : "Próxima"}
-        </button>
-      )}
+      <ActionBar tone={travada ? (acertouAtual ? "success" : "error") : null}>
+        {travada && (
+          <div className="flex items-start gap-3 animate-fade-up" role="status" aria-live="polite">
+            <span
+              className={cn(
+                "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                acertouAtual ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground",
+              )}
+            >
+              {acertouAtual ? <Check className="h-6 w-6" strokeWidth={3} /> : <X className="h-6 w-6" strokeWidth={3} />}
+            </span>
+            <div className="min-w-0">
+              <p className={cn("text-lg font-extrabold", acertouAtual ? "text-success" : "text-destructive")}>
+                {acertouAtual ? "Muito bem!" : "Quase lá!"}
+              </p>
+              {!acertouAtual && (
+                <p className="text-sm text-foreground">
+                  Resposta correta: <span className="font-bold" lang="fr">{q.alternativas[q.correta]}</span>
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {!travada ? (
+          <button type="button" onClick={confirmar} disabled={selecionada === null} className="btn btn-lg btn-primary w-full">
+            Confirmar
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={proxima}
+            autoFocus
+            className={cn(
+              "btn btn-lg w-full",
+              acertouAtual
+                ? "bg-success text-success-foreground shadow-[0_2px_0_0_hsl(142_71%_28%)] hover:brightness-95"
+                : "bg-destructive text-destructive-foreground shadow-[0_2px_0_0_hsl(0_70%_42%)] hover:brightness-95",
+            )}
+          >
+            {ultima ? "Concluir fase" : "Continuar"}
+            <ArrowRight className="h-5 w-5" />
+          </button>
+        )}
+      </ActionBar>
     </div>
   );
 };

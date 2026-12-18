@@ -1,14 +1,16 @@
 {
-  "name": "Fluenco",
+  "name": "Fluenco — Francês gamificado",
   "short_name": "Fluenco",
   "description": "Aprenda francês de forma divertida e contextualizada",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f2f4f9",
-  "theme_color": "#1c3d8f",
+  "background_color": "#f4f6fb",
+  "theme_color": "#1B3F8B",
   "lang": "pt-BR",
+  "categories": ["education"],
   "icons": [
     {
       "src": "/pwa-192x192.png",
@@ -33,6 +35,20 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lições",
+      "short_name": "Lições",
+      "url": "/aluno/licoes",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Ranking da semana",
+      "short_name": "Ranking",
+      "url": "/aluno/ranking",
+      "icons": [{ "src": "/pwa-192x192.png", "sizes": "192x192" }]
     }
   ]
 }

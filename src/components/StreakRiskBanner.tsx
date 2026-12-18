@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { AlertTriangle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 interface Props {
   streak: number;
@@ -7,20 +7,23 @@ interface Props {
 
 const StreakRiskBanner = ({ streak }: Props) => {
   return (
-    <div className="rounded-xl border border-accent bg-streak-bg p-3 flex items-center justify-between gap-3">
-      <div className="flex items-center gap-2 min-w-0">
-        <AlertTriangle className="h-5 w-5 text-accent shrink-0" />
-        <p className="text-sm text-streak-text">
-          <span className="font-semibold">Seu streak de {streak} dias está em risco!</span>{" "}
-          Complete uma lição hoje para não perder.
-        </p>
+    <div className="relative overflow-hidden rounded-2xl border border-accent/60 bg-accent-soft p-4 animate-fade-up">
+      <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-accent/20" aria-hidden="true" />
+      <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent text-2xl animate-flicker" aria-hidden="true">
+            🔥
+          </span>
+          <p className="text-sm text-streak-text">
+            <span className="block font-extrabold">Seu streak de {streak} dias está em risco!</span>
+            Complete uma lição hoje para não perder.
+          </p>
+        </div>
+        <Link to="/aluno/licoes" className="btn btn-sm btn-accent shrink-0 self-start sm:self-auto">
+          Ir para lições
+          <ArrowRight className="h-4 w-4" />
+        </Link>
       </div>
-      <Link
-        to="/aluno/licoes"
-        className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors whitespace-nowrap"
-      >
-        Ir para lições →
-      </Link>
     </div>
   );
 };

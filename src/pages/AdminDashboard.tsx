@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
-import { BookOpen, Users, ShieldCheck, CircleDashed } from "lucide-react";
-import Header from "@/components/Header";
-import { useAuth } from "@/contexts/AuthContext";
+import {
+  BarChart3,
+  BookOpen,
+  Check,
+  GraduationCap,
+  Hourglass,
+  Loader2,
+  School,
+  ShieldOff,
+  UserCheck,
+  Users,
+  X,
+} from "lucide-react";
+import AppShell from "@/components/layout/AppShell";
+import { EmptyState, ErrorState, PageHeader, SectionHeader, UserAvatar } from "@/components/app/kit";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   AlertDialog,
@@ -33,8 +43,6 @@ interface ProfessorWithCounts {
 }
 
 const AdminDashboard = () => {
-  const navigate = useNavigate();
-  const { signOut, profile, refreshProfile } = useAuth();
   const [section, setSection] = useState<"professores" | "licoes">("professores");
   const [professores, setProfessores] = useState<ProfessorWithCounts[]>([]);
   const [activeProfessorTab, setActiveProfessorTab] = useState<"aguardando" | "aprovados">("aguardando");
@@ -110,11 +118,6 @@ const AdminDashboard = () => {
   useEffect(() => {
     fetchProfessores();
   }, [fetchProfessores]);
-
-  const handleLogout = async () => {
-    await signOut();
-    navigate("/login");
-  };
 
   const handleApprove = async (professor: ProfessorWithCounts) => {
     setBusyId(professor.id);
@@ -203,296 +206,395 @@ const AdminDashboard = () => {
       : lessons.filter((lesson) => lesson.level === selectedLevel);
   }, [selectedLevel]);
 
+  const formatDate = (iso: string) => (iso ? format(new Date(iso), "dd/MM/yyyy") : "—");
+
+  const professorSkeleton = (
+    <div className="space-y-2">
+      {[1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-16 rounded-2xl" />
+      ))}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Header
-        rightContent={
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            Sair
-          </Button>
-        }
-      />
-      <main className="container mx-auto px-4 py-6">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-primary">Administração</p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-950">Painel de Controle</h1>
-            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Gerencie professores aprovados, solicitações pendentes e revise todas as lições situacionais registradas.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              variant={section === "professores" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSection("professores")}
+    <AppShell width="xl">
+      <div className="animate-fade-up space-y-6">
+        <PageHeader
+          eyebrow="Administração"
+          title="Painel de Controle"
+          subtitle="Gerencie professores aprovados, solicitações pendentes e revise todas as lições situacionais registradas."
+        />
+
+        {/* Section switcher */}
+        <div
+          role="tablist"
+          aria-label="Seções do painel"
+          className="grid w-full grid-cols-2 gap-1 rounded-2xl bg-muted p-1 sm:inline-grid sm:w-auto"
+        >
+          {([
+            { key: "professores", label: "Professores", Icon: GraduationCap },
+            { key: "licoes", label: "Lições", Icon: BookOpen },
+          ] as const).map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={section === key}
+              onClick={() => setSection(key)}
+              className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all ${
+                section === key ? "bg-card text-primary shadow-soft" : "text-muted-foreground hover:text-foreground"
+              }`}
             >
-              Professores
-            </Button>
-            <Button
-              variant={section === "licoes" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSection("licoes")}
-            >
-              Lições
-            </Button>
-          </div>
+              <Icon className="h-4 w-4" />
+              {label}
+            </button>
+          ))}
         </div>
 
-        {error && (
-          <div className="rounded-2xl border border-destructive/20 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-            {error}
-          </div>
-        )}
+        {error && <ErrorState message={error} onRetry={fetchProfessores} />}
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-[280px_1fr]">
-          <aside className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 lg:self-start">
-            <div className="mb-6 inline-flex items-center gap-3 rounded-3xl bg-primary/5 px-4 py-4">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-              <div>
-                <p className="text-sm font-semibold text-slate-900">Conta admin</p>
-                <p className="text-xs text-muted-foreground">Acesso completo</p>
-              </div>
-            </div>
-            <nav className="space-y-2">
-              <button
-                type="button"
-                className={`w-full rounded-2xl px-4 py-3 text-left text-sm font-medium transition ${
-                  section === "professores"
-                    ? "bg-primary text-white shadow"
-                    : "text-slate-700 hover:bg-slate-100"
-                }`}
-                onClick={() => setSection("professores")}
-              >
-                Professores
-              </button>
-              <button
-                type="button"
-                className={`w-full rounded-2xl px-4 py-3 text-left text-sm font-medium transition ${
-                  section === "licoes"
-                    ? "bg-primary text-white shadow"
-                    : "text-slate-700 hover:bg-slate-100"
-                }`}
-                onClick={() => setSection("licoes")}
-              >
-                Lições
-              </button>
-            </nav>
-          </aside>
-
-          <section className="space-y-6">
-            {section === "professores" ? (
-              <div className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <h2 className="text-xl font-semibold">Professores</h2>
-                    <p className="text-sm text-muted-foreground">
-                      Aprove solicitações e gerencie o acesso dos docentes.
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-3">
-                    <div className="rounded-2xl bg-primary/5 px-3 py-2 text-sm font-medium text-primary">
-                      Total de professores: {professores.length}
-                    </div>
-                    <div className="rounded-2xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
-                      Aprovados: {approvedProfessores.length}
-                    </div>
-                    <div className="rounded-2xl bg-slate-100 px-3 py-2 text-sm text-slate-700">
-                      Aguardando: {pendingProfessores.length}
-                    </div>
+        {section === "professores" ? (
+          <div className="space-y-6">
+            {/* KPIs */}
+            <section aria-label="Resumo de professores" className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { label: "Professores", value: professores.length, Icon: Users, tile: "bg-primary-soft text-primary" },
+                { label: "Aprovados", value: approvedProfessores.length, Icon: UserCheck, tile: "bg-success/10 text-success" },
+                { label: "Aguardando", value: pendingProfessores.length, Icon: Hourglass, tile: "bg-accent-soft text-accent-hover" },
+              ].map(({ label, value, Icon, tile }) => (
+                <div key={label} className="fluenco-card flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-5">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${tile}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    {loading ? (
+                      <Skeleton className="h-7 w-10 rounded-lg" />
+                    ) : (
+                      <p className="text-2xl font-extrabold tabular-nums leading-none tracking-tight text-foreground sm:text-3xl">
+                        {value}
+                      </p>
+                    )}
+                    <p className="mt-1 truncate text-xs font-semibold text-muted-foreground">{label}</p>
                   </div>
                 </div>
+              ))}
+            </section>
 
-                <Tabs value={activeProfessorTab} onValueChange={(value) => setActiveProfessorTab(value as any)}>
-                  <TabsList className="grid w-full grid-cols-2 rounded-full border border-slate-200 bg-slate-100 p-1">
-                    <TabsTrigger value="aguardando" className="rounded-full text-sm font-semibold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white">
-                      Aguardando aprovação
-                    </TabsTrigger>
-                    <TabsTrigger value="aprovados" className="rounded-full text-sm font-semibold text-slate-700 data-[state=active]:bg-primary data-[state=active]:text-white">
-                      Aprovados
-                    </TabsTrigger>
-                  </TabsList>
+            <Tabs value={activeProfessorTab} onValueChange={(value) => setActiveProfessorTab(value as "aguardando" | "aprovados")}>
+              <TabsList className="grid h-auto w-full grid-cols-2 rounded-2xl bg-muted p-1 sm:w-auto sm:min-w-[26rem]">
+                <TabsTrigger
+                  value="aguardando"
+                  className="min-h-11 gap-2 rounded-xl text-sm font-bold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-soft"
+                >
+                  <span className="sm:hidden">Aguardando</span>
+                  <span className="hidden sm:inline">Aguardando aprovação</span>
+                  {pendingProfessores.length > 0 && (
+                    <span className="rounded-full bg-accent px-1.5 py-0.5 text-[11px] font-extrabold leading-none text-accent-foreground">
+                      {pendingProfessores.length}
+                    </span>
+                  )}
+                </TabsTrigger>
+                <TabsTrigger
+                  value="aprovados"
+                  className="min-h-11 rounded-xl text-sm font-bold data-[state=active]:bg-card data-[state=active]:text-primary data-[state=active]:shadow-soft"
+                >
+                  Aprovados
+                </TabsTrigger>
+              </TabsList>
 
-                  <TabsContent value="aguardando" className="pt-4">
-                    <div className="overflow-x-auto rounded-3xl border border-slate-200">
+              {/* ------------------------- Aguardando ------------------------- */}
+              <TabsContent value="aguardando" className="mt-4">
+                {loading ? (
+                  professorSkeleton
+                ) : pendingProfessores.length === 0 ? (
+                  <EmptyState compact emoji="🎉" title="Nenhum professor aguardando aprovação." />
+                ) : (
+                  <>
+                    {/* Celular: cartões */}
+                    <ul className="space-y-3 md:hidden">
+                      {pendingProfessores.map((prof) => (
+                        <li key={prof.id} className="fluenco-card space-y-4">
+                          <div className="flex items-center gap-3">
+                            <UserAvatar nome={prof.nome} size="md" />
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-foreground">{prof.nome}</p>
+                              <p className="text-xs text-muted-foreground">Cadastro em {formatDate(prof.criado_em)}</p>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              className="btn btn-success"
+                              disabled={busyId === prof.id}
+                              onClick={() => handleApprove(prof)}
+                            >
+                              {busyId === prof.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                              Aprovar
+                            </button>
+                            <button
+                              className="btn bg-destructive/10 text-destructive hover:bg-destructive/15"
+                              onClick={() => setRejectingProfessor(prof)}
+                            >
+                              <X className="h-4 w-4" />
+                              Rejeitar
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Computador: tabela */}
+                    <div className="fluenco-card hidden overflow-hidden p-0 sm:p-0 md:block">
                       <Table>
                         <TableHeader>
-                          <TableRow>
-                            <TableHead>Nome</TableHead>
+                          <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableHead className="pl-5">Nome</TableHead>
                             {/*<TableHead>E-mail</TableHead>*/}
                             <TableHead>Cadastro</TableHead>
-                            <TableHead className="text-right">Ações</TableHead>
+                            <TableHead className="pr-5 text-right">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {pendingProfessores.length === 0 ? (
-                            <TableRow>
-                              <TableCell colSpan={4} className="py-10 text-center text-sm text-muted-foreground">
-                                Nenhum professor aguardando aprovação.
+                          {pendingProfessores.map((prof) => (
+                            <TableRow key={prof.id}>
+                              <TableCell className="pl-5">
+                                <span className="flex items-center gap-3">
+                                  <UserAvatar nome={prof.nome} size="sm" />
+                                  <span className="font-semibold text-foreground">{prof.nome}</span>
+                                </span>
                               </TableCell>
-                            </TableRow>
-                          ) : (
-                            pendingProfessores.map((prof) => (
-                              <TableRow key={prof.id}>
-                                <TableCell>{prof.nome}</TableCell>
-                                {/*<TableCell>{prof.email ?? "—"}</TableCell>*/}
-                                <TableCell>{prof.criado_em ? format(new Date(prof.criado_em), "dd/MM/yyyy") : "—"}</TableCell>
-                                <TableCell className="flex flex-col gap-2 py-4 text-right sm:flex-row sm:justify-end">
-                                  <Button
-                                    size="sm"
-                                    variant="secondary"
+                              {/*<TableCell>{prof.email ?? "—"}</TableCell>*/}
+                              <TableCell className="text-muted-foreground">{formatDate(prof.criado_em)}</TableCell>
+                              <TableCell className="pr-5">
+                                <div className="flex justify-end gap-2">
+                                  <button
+                                    className="btn btn-sm btn-success"
                                     disabled={busyId === prof.id}
                                     onClick={() => handleApprove(prof)}
                                   >
+                                    {busyId === prof.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                                     Aprovar
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="destructive"
+                                  </button>
+                                  <button
+                                    className="btn btn-sm bg-destructive/10 text-destructive hover:bg-destructive/15"
                                     onClick={() => setRejectingProfessor(prof)}
                                   >
+                                    <X className="h-3.5 w-3.5" />
                                     Rejeitar
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            ))
-                          )}
+                                  </button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
                         </TableBody>
                       </Table>
                     </div>
-                  </TabsContent>
+                  </>
+                )}
+              </TabsContent>
 
-                  <TabsContent value="aprovados" className="pt-4">
-                    <div className="overflow-x-auto rounded-3xl border border-slate-200">
+              {/* ------------------------- Aprovados ------------------------- */}
+              <TabsContent value="aprovados" className="mt-4">
+                {loading ? (
+                  professorSkeleton
+                ) : approvedProfessores.length === 0 ? (
+                  <EmptyState compact icon={<UserCheck className="h-6 w-6" />} title="Nenhum professor aprovado ainda." />
+                ) : (
+                  <>
+                    {/* Celular: cartões */}
+                    <ul className="space-y-3 md:hidden">
+                      {approvedProfessores.map((prof) => (
+                        <li key={prof.id} className="fluenco-card space-y-4">
+                          <div className="flex items-center gap-3">
+                            <UserAvatar nome={prof.nome} size="md" />
+                            <div className="min-w-0">
+                              <p className="truncate font-bold text-foreground">{prof.nome}</p>
+                              <p className="text-xs text-muted-foreground">Aprovação: {formatDate(prof.criado_em)}</p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary">
+                              <School className="h-3.5 w-3.5" />
+                              {prof.turmasCount} turma{prof.turmasCount !== 1 ? "s" : ""}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-francs-bg px-2.5 py-1 text-xs font-bold text-francs-text">
+                              <Users className="h-3.5 w-3.5" />
+                              {prof.alunosCount} aluno{prof.alunosCount !== 1 ? "s" : ""}
+                            </span>
+                          </div>
+                          <button
+                            className="btn btn-muted w-full"
+                            disabled={busyId === prof.id}
+                            onClick={() => setRevokingProfessor(prof)}
+                          >
+                            <ShieldOff className="h-4 w-4" />
+                            Revogar acesso
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Computador: tabela */}
+                    <div className="fluenco-card hidden overflow-hidden p-0 sm:p-0 md:block">
                       <Table>
                         <TableHeader>
-                          <TableRow>
-                            <TableHead>Nome</TableHead>
+                          <TableRow className="bg-muted/50 hover:bg-muted/50">
+                            <TableHead className="pl-5">Nome</TableHead>
                             {/*<TableHead>E-mail</TableHead>*/}
                             <TableHead>Data de aprovação</TableHead>
-                            <TableHead>Turmas</TableHead>
-                            <TableHead>Alunos</TableHead>
-                            <TableHead className="text-right">Ações</TableHead>
+                            <TableHead className="text-center">Turmas</TableHead>
+                            <TableHead className="text-center">Alunos</TableHead>
+                            <TableHead className="pr-5 text-right">Ações</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {approvedProfessores.length === 0 ? (
-                            <TableRow>
-                              <TableCell colSpan={6} className="py-10 text-center text-sm text-muted-foreground">
-                                Nenhum professor aprovado ainda.
+                          {approvedProfessores.map((prof) => (
+                            <TableRow key={prof.id}>
+                              <TableCell className="pl-5">
+                                <span className="flex items-center gap-3">
+                                  <UserAvatar nome={prof.nome} size="sm" />
+                                  <span className="font-semibold text-foreground">{prof.nome}</span>
+                                </span>
                               </TableCell>
-                            </TableRow>
-                          ) : (
-                            approvedProfessores.map((prof) => (
-                              <TableRow key={prof.id}>
-                                <TableCell>{prof.nome}</TableCell>
-                                {/*<TableCell>{prof.email ?? "—"}</TableCell>*/}
-                                <TableCell>{prof.criado_em ? format(new Date(prof.criado_em), "dd/MM/yyyy") : "—"}</TableCell>
-                                <TableCell>{prof.turmasCount}</TableCell>
-                                <TableCell>{prof.alunosCount}</TableCell>
-                                <TableCell className="flex justify-end py-4">
-                                  <Button
-                                    size="sm"
-                                    variant="outline"
+                              {/*<TableCell>{prof.email ?? "—"}</TableCell>*/}
+                              <TableCell className="text-muted-foreground">{formatDate(prof.criado_em)}</TableCell>
+                              <TableCell className="text-center font-bold tabular-nums">{prof.turmasCount}</TableCell>
+                              <TableCell className="text-center font-bold tabular-nums">{prof.alunosCount}</TableCell>
+                              <TableCell className="pr-5">
+                                <div className="flex justify-end">
+                                  <button
+                                    className="btn btn-sm btn-muted"
                                     disabled={busyId === prof.id}
                                     onClick={() => setRevokingProfessor(prof)}
                                   >
+                                    <ShieldOff className="h-3.5 w-3.5" />
                                     Revogar acesso
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            ))
-                          )}
+                                  </button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
                         </TableBody>
                       </Table>
                     </div>
-                  </TabsContent>
-                </Tabs>
-              </div>
-            ) : (
-              <div className="space-y-6 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-                <div className="grid gap-4 md:grid-cols-3">
-                  <Card className="border-slate-200 bg-slate-50">
-                    <CardHeader>
-                      <div className="flex items-center gap-2 text-slate-900">
-                        <BookOpen className="h-5 w-5 text-primary" />
-                        <CardTitle className="text-base">Total de lições</CardTitle>
-                      </div>
-                      <CardDescription>{lessons.length} lição{lessons.length !== 1 ? "s" : ""}</CardDescription>
-                    </CardHeader>
-                  </Card>
-                  <Card className="border-slate-200 bg-slate-50">
-                    <CardHeader>
-                      <div className="flex items-center gap-2 text-slate-900">
-                        <Users className="h-5 w-5 text-primary" />
-                        <CardTitle className="text-base">Níveis</CardTitle>
-                      </div>
-                      <CardDescription>Distribuição por CEFR</CardDescription>
-                    </CardHeader>
-                    <CardContent className="grid gap-2">
-                      {CEFR_LEVELS.map((level) => (
-                        <div key={level} className="flex items-center justify-between rounded-2xl bg-white px-3 py-2 text-sm">
-                          <span>{level}</span>
-                          <span className="font-semibold text-slate-900">{lessonsByLevel[level] ?? 0}</span>
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                  <Card className="border-slate-200 bg-slate-50">
-                    <CardHeader>
-                      <div className="flex items-center gap-2 text-slate-900">
-                        <CircleDashed className="h-5 w-5 text-primary" />
-                        <CardTitle className="text-base">Filtrar</CardTitle>
-                      </div>
-                      <CardDescription>Escolha um nível para a tabela</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <select
-                        value={selectedLevel}
-                        onChange={(event) => setSelectedLevel(event.target.value as CefrLevel | "Todos")}
-                        className="w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/30"
-                      >
-                        <option value="Todos">Todos</option>
-                        {CEFR_LEVELS.map((level) => (
-                          <option key={level} value={level}>{level}</option>
-                        ))}
-                      </select>
-                    </CardContent>
-                  </Card>
+                  </>
+                )}
+              </TabsContent>
+            </Tabs>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {/* Lesson stats */}
+            <section aria-label="Resumo de lições" className="grid gap-3 sm:grid-cols-[minmax(0,14rem)_1fr]">
+              <div className="fluenco-card flex items-center gap-4 bg-brand text-white">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white/15">
+                  <BookOpen className="h-6 w-6 text-accent" />
+                </span>
+                <div>
+                  <p className="text-3xl font-extrabold tabular-nums leading-none tracking-tight">{lessons.length}</p>
+                  <p className="mt-1 text-xs font-semibold text-white/80">
+                    {lessons.length !== 1 ? "lições no total" : "lição no total"}
+                  </p>
                 </div>
+              </div>
+              <div className="fluenco-card space-y-3">
+                <p className="flex items-center gap-2 text-sm font-bold text-foreground">
+                  <BarChart3 className="h-4 w-4 text-primary" />
+                  Distribuição por nível (CEFR)
+                </p>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+                  {CEFR_LEVELS.map((level) => (
+                    <div key={level} className="rounded-xl bg-muted/60 px-2 py-2 text-center">
+                      <p className="text-xs font-bold text-muted-foreground">{level}</p>
+                      <p className="text-lg font-extrabold tabular-nums text-foreground">{lessonsByLevel[level] ?? 0}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
 
-                <div className="rounded-3xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <h2 className="text-xl font-semibold">Lições situacionais</h2>
-                      <p className="text-sm text-muted-foreground">
-                        Todas as lições são carregadas diretamente dos arquivos JSON.
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-white px-4 py-2 text-sm text-slate-700">
-                      Filtrado por: <span className="font-semibold">{selectedLevel}</span>
-                    </div>
-                  </div>
-                  <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white">
+            <section className="space-y-3">
+              <div className="flex flex-col gap-1">
+                <SectionHeader title="Lições situacionais" icon={<BookOpen className="h-5 w-5" />} />
+                <p className="text-sm text-muted-foreground">
+                  Todas as lições são carregadas diretamente dos arquivos JSON.
+                </p>
+              </div>
+
+              {/* Filtro por nível */}
+              <div className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0" role="group" aria-label="Filtrar por nível">
+                <div className="flex w-max gap-2">
+                  {(["Todos", ...CEFR_LEVELS] as (CefrLevel | "Todos")[]).map((level) => (
+                    <button
+                      key={level}
+                      type="button"
+                      aria-pressed={selectedLevel === level}
+                      onClick={() => setSelectedLevel(level)}
+                      className={`inline-flex min-h-11 min-w-[3.25rem] items-center justify-center rounded-xl px-4 text-sm font-bold transition-colors ${
+                        selectedLevel === level
+                          ? "bg-primary text-primary-foreground shadow-soft"
+                          : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {level}
+                      {level !== "Todos" && (
+                        <span className={`ml-1.5 text-xs ${selectedLevel === level ? "text-white/75" : "text-muted-foreground/70"}`}>
+                          {lessonsByLevel[level] ?? 0}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredLessons.length === 0 ? (
+                <EmptyState compact emoji="📚" title={`Nenhuma lição no nível ${selectedLevel}.`} />
+              ) : (
+                <>
+                  {/* Celular: cartões */}
+                  <ul className="space-y-2 md:hidden">
+                    {filteredLessons.map((lesson) => (
+                      <li key={lesson.id} className="fluenco-card flex items-center gap-3 p-3">
+                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-sm font-extrabold text-primary">
+                          {lesson.level}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-bold text-foreground">{lesson.title}</p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {lesson.id} · {lesson.phases.length} fase{lesson.phases.length !== 1 ? "s" : ""}
+                          </p>
+                        </div>
+                        <span className="shrink-0 rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success">
+                          Ativa
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Computador: tabela */}
+                  <div className="fluenco-card hidden overflow-hidden p-0 sm:p-0 md:block">
                     <Table>
                       <TableHeader>
-                        <TableRow>
-                          <TableHead>ID</TableHead>
+                        <TableRow className="bg-muted/50 hover:bg-muted/50">
+                          <TableHead className="pl-5">ID</TableHead>
                           <TableHead>Título</TableHead>
                           <TableHead>Nível</TableHead>
-                          <TableHead>Fases</TableHead>
-                          <TableHead>Status</TableHead>
+                          <TableHead className="text-center">Fases</TableHead>
+                          <TableHead className="pr-5">Status</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {filteredLessons.map((lesson) => (
                           <TableRow key={lesson.id}>
-                            <TableCell>{lesson.id}</TableCell>
-                            <TableCell>{lesson.title}</TableCell>
-                            <TableCell>{lesson.level}</TableCell>
-                            <TableCell>{lesson.phases.length}</TableCell>
+                            <TableCell className="pl-5 font-mono text-xs text-muted-foreground">{lesson.id}</TableCell>
+                            <TableCell className="font-semibold text-foreground">{lesson.title}</TableCell>
                             <TableCell>
-                              <span className="inline-flex rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
+                              <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary">
+                                {lesson.level}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-center font-bold tabular-nums">{lesson.phases.length}</TableCell>
+                            <TableCell className="pr-5">
+                              <span className="inline-flex rounded-full bg-success/10 px-2.5 py-1 text-xs font-bold text-success">
                                 Ativa
                               </span>
                             </TableCell>
@@ -501,23 +603,26 @@ const AdminDashboard = () => {
                       </TableBody>
                     </Table>
                   </div>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
+                </>
+              )}
+            </section>
+          </div>
+        )}
 
         <AlertDialog open={Boolean(rejectingProfessor)} onOpenChange={(open) => !open && setRejectingProfessor(null)}>
-          <AlertDialogContent>
+          <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
             <AlertDialogHeader>
               <AlertDialogTitle>Rejeitar professor</AlertDialogTitle>
               <AlertDialogDescription>
                 Tem certeza de que deseja rejeitar {rejectingProfessor?.nome}? Esta ação removerá o professor do painel e do registro de acesso.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={handleReject}>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel className="min-h-11 rounded-xl">Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleReject}
+                className="min-h-11 rounded-xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
                 {busyId === rejectingProfessor?.id ? "Processando..." : "Confirmar rejeição"}
               </AlertDialogAction>
             </AlertDialogFooter>
@@ -525,23 +630,23 @@ const AdminDashboard = () => {
         </AlertDialog>
 
         <AlertDialog open={Boolean(revokingProfessor)} onOpenChange={(open) => !open && setRevokingProfessor(null)}>
-          <AlertDialogContent>
+          <AlertDialogContent className="w-[calc(100%-2rem)] rounded-2xl">
             <AlertDialogHeader>
               <AlertDialogTitle>Revogar acesso</AlertDialogTitle>
               <AlertDialogDescription>
                 Tem certeza de que deseja revogar o acesso de {revokingProfessor?.nome}? O professor será movido para pendente até nova aprovação.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-              <AlertDialogAction onClick={handleRevoke}>
+            <AlertDialogFooter className="gap-2">
+              <AlertDialogCancel className="min-h-11 rounded-xl">Cancelar</AlertDialogCancel>
+              <AlertDialogAction onClick={handleRevoke} className="min-h-11 rounded-xl">
                 {busyId === revokingProfessor?.id ? "Processando..." : "Confirmar revogação"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

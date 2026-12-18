@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import Header from "@/components/Header";
+import { Eye, EyeOff, LogIn } from "lucide-react";
+import AuthLayout from "@/components/layout/AuthLayout";
 
 const Login = () => {
   const navigate = useNavigate();
@@ -10,6 +11,7 @@ const Login = () => {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (!authLoading && user && profile) {
     const dest =
@@ -42,73 +44,87 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-8">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-3xl font-bold">
-              Fluen<span className="text-primary">co</span>
-            </h1>
-            <p className="text-muted-foreground text-sm">
-              Aprenda francês de forma divertida e contextualizada
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="fluenco-card space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="email">E-mail</label>
-              <input
-                id="email"
-                type="email"
-                placeholder="seu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="password">Senha</label>
-              <input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-              />
-            </div>
-
-            {error && (
-              <p className="text-sm text-destructive text-center">{error}</p>
-            )}
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50"
-              >
-                {loading ? "Entrando..." : "Entrar"}
-              </button>
-            </div>
-          </form>
-
-          <p className="text-center text-xs text-muted-foreground">
+    <AuthLayout
+      title={
+        <>
+          Bem-vindo de volta! <span aria-hidden="true">👋</span>
+        </>
+      }
+      subtitle="Entre para continuar sua jornada no francês."
+      footer={
+        <>
+          <p>
             É professor?{" "}
-            <Link to="/cadastro-professor" className="font-semibold text-primary hover:underline">
-              Criar conta
+            <Link to="/cadastro-professor" className="font-bold text-primary hover:underline">
+              Criar conta de professor
             </Link>
           </p>
-
-          <p className="text-center text-xs text-muted-foreground">
-            Plataforma do CEL — Centro de Estudo de Línguas
-          </p>
+          <p className="text-xs">Plataforma do CEL — Centro de Estudo de Línguas</p>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate={false}>
+        <div className="space-y-2">
+          <label className="fluenco-label" htmlFor="email">
+            E-mail
+          </label>
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            placeholder="seu@email.com"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="fluenco-input"
+          />
         </div>
-      </main>
-    </div>
+        <div className="space-y-2">
+          <label className="fluenco-label" htmlFor="password">
+            Senha
+          </label>
+          <div className="relative">
+            <input
+              id="password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="fluenco-input pr-12"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+            >
+              {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2.5 text-center text-sm font-medium text-destructive">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading ? (
+            "Entrando..."
+          ) : (
+            <>
+              <LogIn className="h-5 w-5" />
+              Entrar
+            </>
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

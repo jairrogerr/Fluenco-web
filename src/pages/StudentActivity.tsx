@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import Header from "@/components/Header";
-import ProgressBar from "@/components/ProgressBar";
+import { ArrowRight, Check, Clock, Home, ListChecks, Loader2, PenLine, TextCursorInput, X } from "lucide-react";
+import FocusLayout from "@/components/layout/FocusLayout";
+import { EmptyState, StatPill } from "@/components/app/kit";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -49,6 +51,15 @@ function shuffleArray<T>(arr: T[]): T[] {
   }
   return a;
 }
+
+const LETRAS = ["A", "B", "C", "D", "E", "F", "G", "H"];
+
+/** Rótulo e ícone de cada tipo de questão (somente exibição). */
+const TIPO_INFO: Record<string, { label: string; icon: typeof ListChecks }> = {
+  multipla_escolha: { label: "Múltipla escolha", icon: ListChecks },
+  lacuna: { label: "Preencher lacuna", icon: TextCursorInput },
+  aberta: { label: "Resposta aberta", icon: PenLine },
+};
 
 /* ─── Component ─── */
 const StudentActivity = () => {
@@ -200,29 +211,34 @@ const StudentActivity = () => {
   /* ─── Loading / Error ─── */
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-6 max-w-lg space-y-4">
-          <Skeleton className="h-4 w-48 rounded" />
-          <Skeleton className="h-3 w-full rounded" />
-          <Skeleton className="h-48 w-full rounded-xl" />
-          <Skeleton className="h-11 w-full rounded-lg" />
-        </main>
-      </div>
+      <FocusLayout closeTo="/aluno" width="sm" title={<Skeleton className="h-4 w-40" />} progress={0}>
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-6 w-14 rounded-full" />
+          </div>
+          <Skeleton className="h-1.5 w-full rounded-full" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
+      </FocusLayout>
     );
   }
 
   if (error || !atividade) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-10 max-w-md text-center space-y-4">
-          <p className="text-muted-foreground text-sm">Não foi possível carregar a atividade.</p>
-          <button onClick={fetchAtividade} className="rounded-lg bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors">
-            Tentar novamente
-          </button>
-        </main>
-      </div>
+      <FocusLayout closeTo="/aluno" width="sm" title="Atividade">
+        <EmptyState
+          emoji="📡"
+          title="Não foi possível carregar a atividade."
+          description="Verifique sua conexão com a internet e tente novamente."
+          className="animate-fade-up"
+          action={
+            <button onClick={fetchAtividade} className="btn btn-primary btn-lg w-full sm:w-auto">
+              Tentar novamente
+            </button>
+          }
+        />
+      </FocusLayout>
     );
   }
 
@@ -239,52 +255,129 @@ const StudentActivity = () => {
     else if (pct >= 50) { mensagem = "Bom trabalho! Continue praticando!"; emoji = "💪"; }
     else { mensagem = "Não desanime! Revise o conteúdo e tente as lições!"; emoji = "📚"; }
 
+    const RAIO = 52;
+    const CIRC = 2 * Math.PI * RAIO;
+
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-8 max-w-lg space-y-6">
-          <div className="text-center space-y-2">
-            <div className="text-5xl">{emoji}</div>
-            <h1 className="text-2xl font-bold text-foreground">Resultado</h1>
-            <p className="text-4xl font-bold text-primary">{resultado.pontuacao} / {resultado.maxPontos}</p>
-            <p className="text-sm text-muted-foreground">{pct}% de aproveitamento</p>
-            <p className="text-sm font-medium text-foreground">{mensagem}</p>
-            <p className="text-xs text-accent font-semibold">+{resultado.francsGanhos} Francs ganhos {emoji}</p>
+      <FocusLayout
+        closeTo="/aluno"
+        width="sm"
+        title="Resultado"
+        subtitle={atividade.titulo}
+        footer={
+          <button onClick={() => navigate("/aluno")} className="btn btn-primary btn-lg w-full">
+            <Home className="h-5 w-5" />
+            Voltar ao início
+          </button>
+        }
+      >
+        <div className="space-y-5 animate-fade-up">
+          {/* Resumo da pontuação */}
+          <div className="relative overflow-hidden rounded-3xl bg-brand p-6 text-center text-white shadow-lift">
+            <div className="bg-dots absolute inset-0 opacity-70" aria-hidden="true" />
+            <div className="relative space-y-4">
+              <div className="relative mx-auto h-36 w-36">
+                <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
+                  <circle cx="60" cy="60" r={RAIO} fill="none" stroke="currentColor" strokeWidth="10" className="text-white/15" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={RAIO}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="10"
+                    strokeLinecap="round"
+                    className="text-accent transition-[stroke-dashoffset] duration-700 ease-out"
+                    strokeDasharray={CIRC}
+                    strokeDashoffset={CIRC * (1 - pct / 100)}
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="text-3xl animate-pop-in" aria-hidden="true">{emoji}</span>
+                  <span className="text-2xl font-extrabold tabular-nums">{pct}%</span>
+                </div>
+              </div>
+              <div className="space-y-1">
+                <p className="text-3xl font-extrabold tabular-nums">
+                  {resultado.pontuacao} <span className="text-white/60">/ {resultado.maxPontos}</span>
+                </p>
+                <p className="text-sm text-white/75">{pct}% de aproveitamento</p>
+              </div>
+              <p className="text-base font-bold">{mensagem}</p>
+              <StatPill kind="francs" value={`+${resultado.francsGanhos}`} suffix="Francs ganhos" onDark className="animate-pop-in" />
+            </div>
           </div>
 
+          {/* Contadores */}
           <div className="grid grid-cols-3 gap-3">
-            <div className="fluenco-card text-center py-3">
-              <p className="text-2xl font-bold text-success">{acertos}</p>
-              <p className="text-xs text-muted-foreground">Acertos</p>
+            <div className="fluenco-card flex flex-col items-center gap-1 px-2 py-3 text-center sm:px-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-success/10 text-success">
+                <Check className="h-4 w-4" strokeWidth={3} />
+              </span>
+              <p className="text-2xl font-extrabold tabular-nums text-success">{acertos}</p>
+              <p className="text-xs font-semibold text-muted-foreground">Acertos</p>
             </div>
-            <div className="fluenco-card text-center py-3">
-              <p className="text-2xl font-bold text-destructive">{erros}</p>
-              <p className="text-xs text-muted-foreground">Erros</p>
+            <div className="fluenco-card flex flex-col items-center gap-1 px-2 py-3 text-center sm:px-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <X className="h-4 w-4" strokeWidth={3} />
+              </span>
+              <p className="text-2xl font-extrabold tabular-nums text-destructive">{erros}</p>
+              <p className="text-xs font-semibold text-muted-foreground">Erros</p>
             </div>
-            <div className="fluenco-card text-center py-3">
-              <p className="text-2xl font-bold text-primary">{pendentes}</p>
-              <p className="text-xs text-muted-foreground">Aguardando</p>
+            <div className="fluenco-card flex flex-col items-center gap-1 px-2 py-3 text-center sm:px-2">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary">
+                <Clock className="h-4 w-4" />
+              </span>
+              <p className="text-2xl font-extrabold tabular-nums text-primary">{pendentes}</p>
+              <p className="text-xs font-semibold text-muted-foreground">Aguardando</p>
             </div>
           </div>
 
-          <div className="space-y-2">
+          {/* Questão a questão */}
+          <div className="space-y-3">
+            <h2 className="text-lg font-extrabold text-foreground">Suas respostas</h2>
             {atividade.questoes.map((q, i) => {
               const r = resultado.respostas.find((r) => r.questao_id === q.id);
-              const icon = r?.correta === true ? "✓" : r?.correta === false ? "✗" : "🕐";
-              const colorClass = r?.correta === true ? "text-success border-success/30 bg-success/5" : r?.correta === false ? "text-destructive border-destructive/30 bg-destructive/5" : "text-primary border-primary/30 bg-primary/5";
+              const status = r?.correta === true ? "certa" : r?.correta === false ? "errada" : "pendente";
 
               return (
-                <div key={q.id} className={`fluenco-card border ${colorClass}`}>
-                  <div className="flex items-start gap-2">
-                    <span className="text-lg font-bold mt-0.5">{icon}</span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs text-muted-foreground font-medium">Questão {i + 1}</p>
-                      <p className="text-sm font-medium text-foreground">{q.enunciado}</p>
+                <div
+                  key={q.id}
+                  className={cn(
+                    "fluenco-card border-l-4",
+                    status === "certa" && "border-l-success",
+                    status === "errada" && "border-l-destructive",
+                    status === "pendente" && "border-l-primary",
+                  )}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      className={cn(
+                        "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
+                        status === "certa" && "bg-success text-success-foreground",
+                        status === "errada" && "bg-destructive text-destructive-foreground",
+                        status === "pendente" && "bg-primary-soft text-primary",
+                      )}
+                      aria-label={status === "certa" ? "Correta" : status === "errada" ? "Incorreta" : "Aguardando correção"}
+                    >
+                      {status === "certa" ? (
+                        <Check className="h-4 w-4" strokeWidth={3} />
+                      ) : status === "errada" ? (
+                        <X className="h-4 w-4" strokeWidth={3} />
+                      ) : (
+                        <Clock className="h-4 w-4" />
+                      )}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <p className="text-xs font-bold text-muted-foreground">Questão {i + 1}</p>
+                      <p className="text-sm font-semibold text-foreground">{q.enunciado}</p>
                       {r?.correta === false && r?.resposta_correta && (
-                        <p className="text-xs text-success mt-1">Resposta correta: {r.resposta_correta}</p>
+                        <p className="rounded-lg bg-success/10 px-2.5 py-1.5 text-xs font-semibold text-success">
+                          Resposta correta: {r.resposta_correta}
+                        </p>
                       )}
                       {r?.correta === null && (
-                        <p className="text-xs text-primary mt-1">Sua professora irá corrigir em breve.</p>
+                        <p className="text-xs font-medium text-primary">Sua professora irá corrigir em breve.</p>
                       )}
                     </div>
                   </div>
@@ -292,67 +385,133 @@ const StudentActivity = () => {
               );
             })}
           </div>
-
-          <button
-            onClick={() => navigate("/aluno")}
-            className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
-          >
-            Voltar ao início
-          </button>
-        </main>
-      </div>
+        </div>
+      </FocusLayout>
     );
   }
 
   /* ─── Question Flow ─── */
+  const sairComConfirmacao = () => {
+    if (window.confirm("Você tem alterações não salvas. Deseja sair?")) navigate("/aluno");
+  };
+
+  if (!questao) {
+    return (
+      <FocusLayout onClose={() => navigate("/aluno")} closeLabel="Voltar" width="sm" title={atividade.titulo}>
+        <EmptyState emoji="📝" title="Esta atividade ainda não tem questões." description="Fale com sua professora." />
+      </FocusLayout>
+    );
+  }
+
   const alts = shuffledAlts[questao.id] ?? questao.alternativas;
   const enunciadoLacuna = questao.tipo === "lacuna" ? questao.enunciado.replace(/\[[^\]]+\]/, "___") : questao.enunciado;
+  const tipo = TIPO_INFO[questao.tipo] ?? TIPO_INFO.aberta;
+  const TipoIcon = tipo.icon;
+  const ultima = questaoAtual >= questoes.length - 1;
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header
-        rightContent={
-          <button onClick={() => { if (window.confirm("Você tem alterações não salvas. Deseja sair?")) navigate("/aluno"); }} className="text-sm text-primary-foreground/80 hover:text-primary-foreground">
-            ← Voltar
-          </button>
-        }
-      />
-      <main className="container py-6 max-w-lg space-y-6">
+    <FocusLayout
+      onClose={sairComConfirmacao}
+      closeLabel="Sair da atividade"
+      width="sm"
+      title={atividade.titulo}
+      subtitle={atividade.turmas?.nome}
+      progress={progress}
+      footer={
+        <button
+          onClick={handleProxima}
+          disabled={!respostaAtual || submitting}
+          className={cn("btn btn-lg w-full", ultima ? "btn-accent" : "btn-primary")}
+        >
+          {submitting && <Loader2 className="h-5 w-5 animate-spin" />}
+          {!ultima ? "Próxima questão" : submitting ? "Enviando..." : "Finalizar atividade"}
+          {!submitting && <ArrowRight className="h-5 w-5" />}
+        </button>
+      }
+    >
+      <div key={questao.id} className="space-y-5 animate-fade-up">
+        {/* Contador + mapa de questões */}
         <div className="space-y-2">
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Questão {questaoAtual + 1} de {questoes.length}</span>
-            <span>{Math.round(progress)}%</span>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-extrabold text-primary">
+              Questão {questaoAtual + 1} <span className="font-semibold text-muted-foreground">de {questoes.length}</span>
+            </p>
+            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-streak-text">
+              {questao.pontos} pts
+            </span>
           </div>
-          <ProgressBar value={progress} />
+          <div className="flex gap-1.5" aria-hidden="true">
+            {questoes.map((q, i) => (
+              <span
+                key={q.id}
+                className={cn(
+                  "h-1.5 flex-1 rounded-full transition-colors",
+                  respostas[q.id] ? "bg-primary" : i === questaoAtual ? "bg-primary/35" : "bg-muted",
+                )}
+              />
+            ))}
+          </div>
         </div>
 
-        <div className="fluenco-card space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-              {questao.tipo === "multipla_escolha" ? "Múltipla escolha" : questao.tipo === "lacuna" ? "Preencher lacuna" : "Resposta aberta"}
-            </span>
-            <span className="text-xs text-muted-foreground">{questao.pontos} pts</span>
-          </div>
+        <div className="fluenco-card space-y-5">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
+            <TipoIcon className="h-3.5 w-3.5" />
+            {tipo.label}
+          </span>
 
-          <p className="font-medium text-foreground">
-            {questao.tipo === "lacuna" ? enunciadoLacuna : questao.enunciado}
-          </p>
+          {questao.tipo === "lacuna" ? (
+            <p className="text-lg font-bold leading-[2.25rem] text-foreground sm:text-xl">
+              {enunciadoLacuna.split("___").map((parte, i, arr) => (
+                <span key={i}>
+                  {parte}
+                  {i < arr.length - 1 && (
+                    <span
+                      className={cn(
+                        "mx-1 inline-flex min-w-[5rem] items-center justify-center rounded-xl border-2 border-dashed px-2 align-middle leading-8",
+                        respostaAtual
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-primary/50 bg-primary-soft/60 text-primary/40",
+                      )}
+                    >
+                      {respostaAtual || "?"}
+                    </span>
+                  )}
+                </span>
+              ))}
+            </p>
+          ) : (
+            <p className="text-lg font-bold leading-snug text-foreground sm:text-xl">{questao.enunciado}</p>
+          )}
 
           {questao.tipo === "multipla_escolha" && (
-            <div className="space-y-2">
-              {alts.map((alt) => {
+            <div className="space-y-3" role="group" aria-label="Alternativas">
+              {alts.map((alt, i) => {
                 const selected = respostaAtual === alt.id;
-                const cls = selected
-                  ? "border-primary bg-primary/5 text-primary font-medium"
-                  : "border-border hover:border-primary/30";
                 return (
                   <button
                     key={alt.id}
+                    type="button"
                     onClick={() => setRespostas((p) => ({ ...p, [questao.id]: alt.id }))}
                     disabled={submitting}
-                    className={`w-full text-left px-4 py-3 rounded-lg border text-sm transition-colors ${cls}`}
+                    aria-pressed={selected}
+                    className={cn(
+                      "flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left text-base font-semibold transition-all active:scale-[0.99] disabled:opacity-60",
+                      selected
+                        ? "border-primary bg-primary-soft text-primary shadow-[0_2px_0_0_hsl(var(--primary))]"
+                        : "border-border bg-card text-foreground shadow-[0_2px_0_0_hsl(var(--border))] hover:border-primary/40 hover:bg-primary-soft/50",
+                    )}
                   >
-                    {alt.texto}
+                    <span
+                      className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 text-sm font-extrabold transition-colors",
+                        selected
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-card text-muted-foreground",
+                      )}
+                    >
+                      {selected ? <Check className="h-5 w-5" strokeWidth={3} /> : (LETRAS[i] ?? i + 1)}
+                    </span>
+                    <span className="min-w-0 flex-1">{alt.texto}</span>
                   </button>
                 );
               })}
@@ -360,43 +519,54 @@ const StudentActivity = () => {
           )}
 
           {questao.tipo === "lacuna" && (
-            <input
-              type="text"
-              placeholder="Digite sua resposta..."
-              value={respostaAtual || ""}
-              onChange={(e) => setRespostas((p) => ({ ...p, [questao.id]: e.target.value }))}
-              disabled={submitting}
-              className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
-            />
+            <div className="space-y-2">
+              <label htmlFor="atividade-lacuna" className="fluenco-label">
+                Sua resposta
+              </label>
+              <input
+                id="atividade-lacuna"
+                type="text"
+                placeholder="Digite sua resposta..."
+                value={respostaAtual || ""}
+                onChange={(e) => setRespostas((p) => ({ ...p, [questao.id]: e.target.value }))}
+                disabled={submitting}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="fluenco-input h-14 text-lg font-semibold"
+              />
+            </div>
           )}
 
           {questao.tipo === "aberta" && (
-            <textarea
-              placeholder="Escreva sua resposta em francês..."
-              rows={4}
-              value={respostaAtual || ""}
-              onChange={(e) => setRespostas((p) => ({ ...p, [questao.id]: e.target.value }))}
-              disabled={submitting}
-              className="flex w-full rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors resize-none"
-            />
+            <div className="space-y-2">
+              <label htmlFor="atividade-aberta" className="fluenco-label">
+                Sua resposta
+              </label>
+              <textarea
+                id="atividade-aberta"
+                placeholder="Escreva sua resposta em francês..."
+                rows={4}
+                value={respostaAtual || ""}
+                onChange={(e) => setRespostas((p) => ({ ...p, [questao.id]: e.target.value }))}
+                disabled={submitting}
+                className="fluenco-input h-auto min-h-32 resize-none py-3 text-base leading-relaxed"
+              />
+              <p className="text-right text-xs text-muted-foreground tabular-nums">
+                {(respostaAtual || "").length} caracteres
+              </p>
+            </div>
           )}
         </div>
 
-        <button
-          onClick={handleProxima}
-          disabled={!respostaAtual || submitting}
-          className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-        >
-          {submitting && (
-            <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-          )}
-          {questaoAtual < questoes.length - 1 ? "Próxima questão" : submitting ? "Enviando..." : "Finalizar atividade"}
-        </button>
-      </main>
-    </div>
+        {!respostaAtual && (
+          <p className="text-center text-xs font-medium text-muted-foreground">
+            Responda para continuar.
+          </p>
+        )}
+      </div>
+    </FocusLayout>
   );
 };
 

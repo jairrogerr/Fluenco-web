@@ -1,8 +1,6 @@
 <div align="center">
 
-<h1>
-  <span style="color:#1B3F8B">Fluen</span><span style="color:#F5A623">co</span>
-</h1>
+<img src="public/brand/banner.png" alt="Fluenco — francês gamificado para alunos e professores do CEL" width="100%" />
 
 **Plataforma gamificada de aprendizado de francês para o CEL**
 
@@ -140,6 +138,15 @@ fluenco/
 ├── .env.example
 └── README.md
 ```-->
+
+---
+
+## 🤖 Documentação para IAs
+
+A pasta [`docs/ai-context/`](./docs/ai-context/README.md) reúne documentos para usar como contexto em outras IAs (ChatGPT, Claude, Gemini, Cursor…):
+
+- [`FLUENCO_CONTEXTO_COMPLETO.md`](./docs/ai-context/FLUENCO_CONTEXTO_COMPLETO.md) — versão única e condensada, pronta para colar numa conversa.
+- Documentos detalhados: visão geral, arquitetura, banco de dados, regras de negócio, formato das lições, convenções e [design system](./docs/ai-context/07-design-system.md).
 
 ---
 

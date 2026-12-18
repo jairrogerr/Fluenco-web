@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AlertCircle, CheckCircle2, Hourglass, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import Header from "@/components/Header";
+import AuthLayout from "@/components/layout/AuthLayout";
 
 const TeacherSignup = () => {
   const navigate = useNavigate();
@@ -52,81 +53,103 @@ const TeacherSignup = () => {
 
   if (success) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-8">
-          <div className="w-full max-w-sm fluenco-card text-center space-y-4">
-            {autoApproved ? (
-              <>
-                <div className="text-4xl">✅</div>
-                <h1 className="text-xl font-bold">Conta criada e aprovada</h1>
-                <p className="text-sm text-muted-foreground">
-                  Sua conta foi criada e aprovada automaticamente. Você já pode entrar usando seu e-mail e senha.
-                </p>
-              </>
-            ) : (
-              <>
-                <div className="text-4xl">⏳</div>
-                <h1 className="text-xl font-bold">Conta criada</h1>
-                <p className="text-sm text-muted-foreground">
-                  Sua conta foi criada com sucesso e está aguardando aprovação da equipe Fluenco.
-                  Assim que for liberada, você poderá entrar com seu e-mail e senha.
-                </p>
-              </>
-            )}
-            <button
-              onClick={() => navigate("/login")}
-              className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
-            >
-              Voltar ao login
-            </button>
+      <AuthLayout
+        title={autoApproved ? "Conta criada e aprovada" : "Conta criada"}
+        subtitle={autoApproved ? "Tudo pronto para começar." : "Falta só a aprovação da equipe Fluenco."}
+      >
+        <div className="space-y-5 text-center">
+          <div
+            className={`mx-auto flex h-16 w-16 items-center justify-center rounded-2xl ${
+              autoApproved ? "bg-success/10 text-success" : "bg-accent-soft text-accent-hover"
+            }`}
+            aria-hidden="true"
+          >
+            {autoApproved ? <CheckCircle2 className="h-8 w-8" /> : <Hourglass className="h-8 w-8" />}
           </div>
-        </main>
-      </div>
+          <p className="text-sm text-muted-foreground">
+            {autoApproved
+              ? "Sua conta foi criada e aprovada automaticamente. Você já pode entrar usando seu e-mail e senha."
+              : "Sua conta foi criada com sucesso e está aguardando aprovação da equipe Fluenco. Assim que for liberada, você poderá entrar com seu e-mail e senha."}
+          </p>
+          <button onClick={() => navigate("/login")} className="btn btn-primary btn-lg w-full">
+            Voltar ao login
+          </button>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-8">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-3xl font-bold">Cadastro de professor</h1>
-            <p className="text-muted-foreground text-sm">
-              Crie sua conta. A liberação é feita pela equipe Fluenco.
-            </p>
-          </div>
-          <form onSubmit={handleSubmit} className="fluenco-card space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="nome">Nome completo</label>
-              <input id="nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="email">E-mail</label>
-              <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="password">Senha</label>
-              <input id="password" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-              <p className="text-xs text-muted-foreground">Mínimo de 8 caracteres.</p>
-            </div>
-            {error && <p className="text-sm text-destructive text-center">{error}</p>}
-            <button type="submit" disabled={loading}
-              className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50">
-              {loading ? "Criando conta..." : "Criar conta"}
-            </button>
-          </form>
-          <p className="text-center text-xs text-muted-foreground">
-            Já tem conta?{" "}
-            <Link to="/login" className="font-semibold text-primary hover:underline">Entrar</Link>
-          </p>
+    <AuthLayout
+      title="Cadastro de professor"
+      subtitle="Crie sua conta. A liberação é feita pela equipe Fluenco."
+      footer={
+        <p>
+          Já tem conta?{" "}
+          <Link to="/login" className="inline-flex min-h-9 items-center font-bold text-primary hover:underline">
+            Entrar
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-1.5">
+          <label className="fluenco-label" htmlFor="nome">Nome completo</label>
+          <input
+            id="nome"
+            type="text"
+            autoComplete="name"
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            required
+            className="fluenco-input"
+          />
         </div>
-      </main>
-    </div>
+        <div className="space-y-1.5">
+          <label className="fluenco-label" htmlFor="email">E-mail</label>
+          <input
+            id="email"
+            type="email"
+            inputMode="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            className="fluenco-input"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="fluenco-label" htmlFor="password">Senha</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            aria-describedby="password-hint"
+            className="fluenco-input"
+          />
+          <p id="password-hint" className="text-xs text-muted-foreground">Mínimo de 8 caracteres.</p>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? "Criando conta..." : "Criar conta"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import Header from "@/components/Header";
+import { KeyRound } from "lucide-react";
+import AuthLayout from "@/components/layout/AuthLayout";
 
 const ChangePassword = () => {
   const navigate = useNavigate();
@@ -45,37 +46,70 @@ const ChangePassword = () => {
     }
   };
 
+  const forca = password.length === 0 ? 0 : password.length < 8 ? 1 : password.length < 12 ? 2 : 3;
+  const forcaLabel = ["", "Curta demais", "Boa", "Forte"][forca];
+  const forcaCls = ["bg-muted", "bg-destructive", "bg-accent", "bg-success"][forca];
+
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container flex min-h-[calc(100vh-3.5rem)] items-center justify-center py-8">
-        <div className="w-full max-w-sm space-y-6">
-          <div className="text-center space-y-2">
-            <h1 className="text-2xl font-bold">Crie sua senha</h1>
-            <p className="text-muted-foreground text-sm">
-              Por segurança, você precisa definir uma senha pessoal antes de acessar o Fluenco.
-            </p>
+    <AuthLayout
+      title={
+        <>
+          Crie sua senha <span aria-hidden="true">🔐</span>
+        </>
+      }
+      subtitle="Por segurança, defina uma senha pessoal antes de acessar o Fluenco."
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <label className="fluenco-label" htmlFor="pw">
+            Nova senha
+          </label>
+          <input
+            id="pw"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            className="fluenco-input"
+            aria-describedby="pw-hint"
+          />
+          <div className="flex items-center gap-2" id="pw-hint">
+            <div className="flex flex-1 gap-1" aria-hidden="true">
+              {[1, 2, 3].map((n) => (
+                <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors ${forca >= n ? forcaCls : "bg-muted"}`} />
+              ))}
+            </div>
+            <span className="w-24 text-right text-xs text-muted-foreground">{forcaLabel || "Mín. 8 caracteres"}</span>
           </div>
-          <form onSubmit={handleSubmit} className="fluenco-card space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="pw">Nova senha</label>
-              <input id="pw" type="password" minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-sm font-semibold" htmlFor="cpw">Confirmar nova senha</label>
-              <input id="cpw" type="password" minLength={8} value={confirm} onChange={(e) => setConfirm(e.target.value)} required
-                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary" />
-            </div>
-            {error && <p className="text-sm text-destructive text-center">{error}</p>}
-            <button type="submit" disabled={loading}
-              className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors disabled:opacity-50">
-              {loading ? "Salvando..." : "Salvar senha e entrar"}
-            </button>
-          </form>
         </div>
-      </main>
-    </div>
+        <div className="space-y-2">
+          <label className="fluenco-label" htmlFor="cpw">
+            Confirmar nova senha
+          </label>
+          <input
+            id="cpw"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            required
+            className="fluenco-input"
+          />
+        </div>
+        {error && (
+          <p role="alert" className="rounded-xl bg-destructive/10 px-3 py-2.5 text-center text-sm font-medium text-destructive">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full">
+          <KeyRound className="h-5 w-5" />
+          {loading ? "Salvando..." : "Salvar senha e entrar"}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

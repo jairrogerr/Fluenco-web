@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Header from "@/components/Header";
-import StudentBottomNav from "@/components/StudentBottomNav";
+import { Check, Lock, ShoppingBag, Sparkles } from "lucide-react";
+import AppShell from "@/components/layout/AppShell";
+import { EmptyState, ErrorState, PageHeader } from "@/components/app/kit";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,11 +25,11 @@ interface AlunoItem {
 
 type Filtro = "todos" | "avatar" | "moldura" | "protecao_streak";
 
-const FILTROS: { id: Filtro; label: string }[] = [
-  { id: "todos", label: "Todos" },
-  { id: "avatar", label: "Avatares" },
-  { id: "moldura", label: "Molduras" },
-  { id: "protecao_streak", label: "Especiais" },
+const FILTROS: { id: Filtro; label: string; emoji: string }[] = [
+  { id: "todos", label: "Todos", emoji: "✨" },
+  { id: "avatar", label: "Avatares", emoji: "🧑‍🎓" },
+  { id: "moldura", label: "Molduras", emoji: "🖼️" },
+  { id: "protecao_streak", label: "Especiais", emoji: "🛡️" },
 ];
 
 const StudentShop = () => {
@@ -177,7 +178,7 @@ const StudentShop = () => {
     if (item.tipo === "moldura") {
       return (
         <div
-          className={`h-16 w-16 rounded-full bg-muted flex items-center justify-center text-2xl ${molduraClasses(
+          className={`flex h-16 w-16 items-center justify-center rounded-full bg-card text-2xl ${molduraClasses(
             item.preview
           )}`}
         >
@@ -185,7 +186,7 @@ const StudentShop = () => {
         </div>
       );
     }
-    return <div className="text-5xl">{item.preview}</div>;
+    return <div className="text-5xl drop-shadow-sm transition-transform duration-300 group-hover:scale-110">{item.preview}</div>;
   };
 
   const renderBotao = (item: Item) => {
@@ -199,18 +200,24 @@ const StudentShop = () => {
         <button
           onClick={() => comprarItem(item)}
           disabled={semGrana || carregando}
-          className="w-full h-9 rounded-lg text-xs font-semibold transition-colors bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
+          className="btn btn-sm btn-primary w-full"
         >
-          {carregando ? "..." : semGrana ? "Sem Francs" : "Comprar"}
+          {carregando ? "..." : semGrana ? (
+            <>
+              <Lock className="h-3.5 w-3.5" /> Sem Francs
+            </>
+          ) : (
+            "Comprar"
+          )}
         </button>
       );
     }
 
     if (equipado) {
       return (
-        <button disabled className="w-full h-9 rounded-lg text-xs font-semibold bg-success text-success-foreground opacity-90">
-          Equipado ✓
-        </button>
+        <span className="btn btn-sm btn-success w-full cursor-default">
+          <Check className="h-4 w-4" /> Equipado
+        </span>
       );
     }
     if (comprado) {
@@ -218,7 +225,7 @@ const StudentShop = () => {
         <button
           onClick={() => equiparItem(item)}
           disabled={carregando}
-          className="w-full h-9 rounded-lg text-xs font-semibold bg-accent text-accent-foreground hover:bg-accent-hover disabled:opacity-50"
+          className="btn btn-sm btn-accent w-full"
         >
           {carregando ? "..." : "Equipar"}
         </button>
@@ -228,77 +235,112 @@ const StudentShop = () => {
       <button
         onClick={() => comprarItem(item)}
         disabled={semGrana || carregando}
-        className="w-full h-9 rounded-lg text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary-hover disabled:opacity-50 disabled:cursor-not-allowed"
+        className="btn btn-sm btn-primary w-full"
       >
-        {carregando ? "..." : semGrana ? "Sem Francs" : "Comprar"}
+        {carregando ? "..." : semGrana ? (
+          <>
+            <Lock className="h-3.5 w-3.5" /> Sem Francs
+          </>
+        ) : (
+          "Comprar"
+        )}
       </button>
     );
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
-      <Header />
-      <main className="container py-6 max-w-2xl space-y-5">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-foreground">Loja</h1>
-          <span className="inline-flex items-center gap-1 rounded-full bg-francs-bg px-3 py-1.5 text-francs-text font-bold text-sm">
-            💰 {profile?.francs ?? 0}
-          </span>
-        </div>
+    <AppShell width="lg">
+      <div className="space-y-5">
+        <PageHeader eyebrow="Gaste seus Francs" title="Loja" subtitle="Personalize seu perfil e proteja seu streak." />
+
+        {/* Saldo */}
+        <section className="relative flex items-center justify-between gap-4 overflow-hidden rounded-3xl bg-brand p-5 text-white shadow-lift animate-fade-up">
+          <div className="bg-dots absolute inset-0 opacity-60" aria-hidden="true" />
+          <div className="relative">
+            <p className="text-xs font-bold uppercase tracking-wider text-white/70">Seu saldo</p>
+            <p className="mt-1 flex items-center gap-2 text-3xl font-extrabold tabular-nums">
+              <span aria-hidden="true">💰</span>
+              {profile?.francs ?? 0}
+              <span className="text-base font-bold text-white/70">Francs</span>
+            </p>
+          </div>
+          <div className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15">
+            <ShoppingBag className="h-7 w-7 text-accent" />
+          </div>
+        </section>
 
         {/* Filtros */}
-        <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-          {FILTROS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => setFiltro(f.id)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors ${
-                filtro === f.id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/70"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 bg-background/95 px-4 py-2 backdrop-blur lg:top-0 lg:mx-0 lg:px-0">
+          <div className="flex gap-2 overflow-x-auto scrollbar-none" role="tablist" aria-label="Categorias da loja">
+            {FILTROS.map((f) => (
+              <button
+                key={f.id}
+                role="tab"
+                aria-selected={filtro === f.id}
+                onClick={() => setFiltro(f.id)}
+                className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-bold transition-colors ${
+                  filtro === f.id
+                    ? "bg-primary text-primary-foreground shadow-soft"
+                    : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <span aria-hidden="true">{f.emoji}</span>
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {loading ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-44 w-full rounded-xl" />
+              <Skeleton key={i} className="h-52 w-full rounded-2xl" />
             ))}
           </div>
         ) : error ? (
-          <div className="fluenco-card text-center space-y-2">
-            <p className="text-sm text-muted-foreground">Erro ao carregar a loja.</p>
-            <button onClick={fetchData} className="text-xs font-semibold text-accent hover:underline">
-              Tentar novamente
-            </button>
-          </div>
+          <ErrorState message="Erro ao carregar a loja." onRetry={fetchData} />
         ) : itensFiltrados.length === 0 ? (
-          <div className="fluenco-card text-center py-8">
-            <p className="text-sm text-muted-foreground">Nenhum item nessa categoria.</p>
-          </div>
+          <EmptyState compact emoji="🛍️" title="Nenhum item nessa categoria." />
         ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {itensFiltrados.map((item) => (
-              <div key={item.id} className="fluenco-card flex flex-col items-center gap-2 text-center">
-                <div className="flex-1 flex items-center justify-center min-h-[68px]">
-                  {renderPreview(item)}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            {itensFiltrados.map((item) => {
+              const equipado = compradosMap.get(item.id) === true;
+              const comprado = compradosMap.has(item.id);
+              return (
+                <div
+                  key={item.id}
+                  className={`group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-soft transition-all hover:shadow-lift ${
+                    equipado ? "border-success/60 ring-2 ring-success/20" : "border-border/70"
+                  }`}
+                >
+                  <div className="relative flex h-28 items-center justify-center bg-gradient-to-b from-primary-soft to-card">
+                    {renderPreview(item)}
+                    {comprado && item.tipo !== "protecao_streak" && (
+                      <span className="absolute right-2 top-2 rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-success shadow-sm">
+                        {equipado ? "Em uso" : "Seu"}
+                      </span>
+                    )}
+                    {item.tipo === "protecao_streak" && (
+                      <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-accent px-2 py-0.5 text-[11px] font-bold text-accent-foreground">
+                        <Sparkles className="h-3 w-3" /> Especial
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-2 p-3 text-center">
+                    <p className="line-clamp-1 text-sm font-bold text-foreground">{item.nome}</p>
+                    {item.descricao && <p className="line-clamp-2 text-[11px] text-muted-foreground">{item.descricao}</p>}
+                    <span className="mt-auto inline-flex items-center justify-center gap-1 text-sm font-extrabold text-francs-text">
+                      💰 {item.preco}
+                    </span>
+                    {renderBotao(item)}
+                  </div>
                 </div>
-                <p className="text-xs font-semibold text-foreground line-clamp-1">{item.nome}</p>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-francs-text">
-                  💰 {item.preco}
-                </span>
-                {renderBotao(item)}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-      </main>
-      <StudentBottomNav />
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

@@ -1,12 +1,25 @@
 import { useEffect, useState, useCallback } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { format, isPast } from "date-fns";
+import {
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  Clock,
+  Inbox,
+  Loader2,
+  PenLine,
+  School,
+  UserX,
+  X,
+} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import Header from "@/components/Header";
+import AppShell from "@/components/layout/AppShell";
+import { EmptyState, ErrorState, PageHeader, SectionHeader, UserAvatar } from "@/components/app/kit";
 import { Skeleton } from "@/components/ui/skeleton";
-import { format, isPast } from "date-fns";
 import { toast } from "@/hooks/use-toast";
-import { ChevronDown, ChevronUp, Check, X, Clock, ArrowLeft } from "lucide-react";
 
 interface Questao {
   id: string;
@@ -259,221 +272,287 @@ const TeacherSubmissions = () => {
   };
 
   const prazoPassou = atividade ? isPast(new Date(atividade.prazo + "T23:59:59")) : false;
+  const aguardandoCount = entregas.filter((e) => getEntregaStatus(e) !== "corrigida").length;
+
+  const statusStyles = {
+    corrigida: { cls: "bg-success/10 text-success", label: "Corrigida", Icon: CheckCircle2 },
+    parcial: { cls: "bg-streak-bg text-streak-text", label: "Parcialmente corrigida", Icon: PenLine },
+    pendente: { cls: "bg-streak-bg text-streak-text", label: "Aguardando correção", Icon: Clock },
+  } as const;
+
+  const tipoLabel = (tipo: string) =>
+    tipo === "multipla_escolha" ? "Múltipla escolha" : tipo === "lacuna" ? "Lacuna" : "Aberta";
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container py-6 space-y-6 max-w-2xl">
-        {/* Back link */}
-        <Link to="/professor" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft className="h-4 w-4" /> Voltar ao dashboard
-        </Link>
-
-        {error && (
-          <div className="rounded-xl bg-streak-bg border border-streak-text/20 px-4 py-3 flex items-center justify-between">
-            <p className="text-sm text-streak-text">{error}</p>
-            <button onClick={fetchData} className="text-xs font-semibold text-streak-text underline hover:no-underline">
-              Tentar novamente
-            </button>
-          </div>
-        )}
-
+    <AppShell width="lg">
+      <div className="animate-fade-up space-y-6">
         {loading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-16 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
-            <Skeleton className="h-32 rounded-xl" />
+          <div className="space-y-4">
+            <Skeleton className="h-5 w-40 rounded-lg" />
+            <Skeleton className="h-9 w-3/4 rounded-lg" />
+            <div className="grid grid-cols-3 gap-3">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-24 rounded-2xl" />
+              ))}
+            </div>
+            <Skeleton className="h-20 rounded-2xl" />
+            <Skeleton className="h-20 rounded-2xl" />
           </div>
         ) : !atividade ? (
-          <div className="fluenco-card text-center py-8">
-            <p className="text-sm text-muted-foreground">Atividade não encontrada.</p>
-          </div>
+          <>
+            <PageHeader backTo="/professor" backLabel="Voltar ao painel" eyebrow="Entregas" title="Atividade" />
+            {error && <ErrorState message={error} onRetry={fetchData} />}
+            <EmptyState emoji="🔎" title="Atividade não encontrada." />
+          </>
         ) : (
           <>
-            {/* Activity header */}
-            <div className="fluenco-card space-y-1">
-              <h1 className="text-lg font-bold">{atividade.titulo}</h1>
-              <p className="text-xs text-muted-foreground">
-                {(atividade as any).turmas?.nome} · Prazo: {format(new Date(atividade.prazo), "dd/MM/yyyy")}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {entregas.length} entrega{entregas.length !== 1 ? "s" : ""} · {naoEntregaram.length} pendente{naoEntregaram.length !== 1 ? "s" : ""}
-              </p>
-            </div>
+            <PageHeader
+              backTo="/professor"
+              backLabel="Voltar ao painel"
+              eyebrow="Entregas da atividade"
+              title={atividade.titulo}
+              subtitle={
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="inline-flex items-center gap-1">
+                    <School className="h-3.5 w-3.5" />
+                    {atividade.turmas?.nome}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <CalendarDays className="h-3.5 w-3.5" />
+                    Prazo: {format(new Date(atividade.prazo), "dd/MM/yyyy")}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                      prazoPassou ? "bg-muted text-muted-foreground" : "bg-success/10 text-success"
+                    }`}
+                  >
+                    {prazoPassou ? "Encerrada" : "Aberta"}
+                  </span>
+                </span>
+              }
+            />
+
+            {error && <ErrorState message={error} onRetry={fetchData} />}
+
+            {/* Summary */}
+            <section aria-label="Resumo" className="grid grid-cols-3 gap-2 sm:gap-3">
+              {[
+                { label: entregas.length !== 1 ? "Entregas" : "Entrega", value: entregas.length, Icon: Inbox, tile: "bg-primary-soft text-primary" },
+                { label: "A corrigir", value: aguardandoCount, Icon: PenLine, tile: "bg-accent-soft text-accent-hover" },
+                { label: naoEntregaram.length !== 1 ? "Pendentes" : "Pendente", value: naoEntregaram.length, Icon: Clock, tile: "bg-muted text-muted-foreground" },
+              ].map(({ label, value, Icon, tile }) => (
+                <div key={label} className="fluenco-card flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${tile}`}>
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-2xl font-extrabold tabular-nums leading-none tracking-tight text-foreground">{value}</p>
+                    <p className="mt-1 truncate text-xs font-semibold text-muted-foreground">{label}</p>
+                  </div>
+                </div>
+              ))}
+            </section>
 
             {/* Submissions */}
             {entregas.length === 0 ? (
-              <div className="fluenco-card text-center py-10 space-y-2">
-                <Clock className="h-10 w-10 mx-auto text-muted-foreground/40" />
-                <p className="text-sm text-muted-foreground">Nenhuma entrega ainda. Aguarde os alunos responderem.</p>
-              </div>
+              <EmptyState
+                icon={<Clock className="h-7 w-7" />}
+                title="Nenhuma entrega ainda"
+                description="Aguarde os alunos responderem."
+              />
             ) : (
               <section className="space-y-3">
-                <h2 className="text-base font-bold">Entregas</h2>
-                {entregas.map((entrega) => {
-                  const status = getEntregaStatus(entrega);
-                  const isExpanded = expandedEntrega === entrega.id;
-                  const maxPontos = entrega.respostas.reduce((acc, r) => acc + (r.questoes?.pontos || 0), 0);
+                <SectionHeader title="Entregas" icon={<Inbox className="h-5 w-5" />} />
+                <ul className="space-y-3">
+                  {entregas.map((entrega) => {
+                    const status = getEntregaStatus(entrega);
+                    const st = statusStyles[status];
+                    const isExpanded = expandedEntrega === entrega.id;
+                    const maxPontos = entrega.respostas.reduce((acc, r) => acc + (r.questoes?.pontos || 0), 0);
 
-                  return (
-                    <div key={entrega.id} className="fluenco-card p-0 overflow-hidden">
-                      {/* Header */}
-                      <button
-                        onClick={() => setExpandedEntrega(isExpanded ? null : entrega.id)}
-                        className="w-full flex items-center justify-between p-4 text-left hover:bg-muted/30 transition-colors"
+                    return (
+                      <li
+                        key={entrega.id}
+                        className={`fluenco-card overflow-hidden p-0 sm:p-0 ${isExpanded ? "ring-2 ring-primary/15" : ""}`}
                       >
-                        <div className="space-y-0.5">
-                          <p className="font-medium text-sm">{entrega.profiles?.nome || "Aluno"}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {entrega.entregue_em ? format(new Date(entrega.entregue_em), "dd/MM/yyyy HH:mm") : "—"} · {entrega.pontuacao_total ?? 0}/{maxPontos} pts
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                              status === "corrigida"
-                                ? "bg-success/10 text-success"
-                                : status === "parcial"
-                                ? "bg-streak-bg text-streak-text"
-                                : "bg-streak-bg text-streak-text"
-                            }`}
-                          >
-                            {status === "corrigida" ? "Corrigida" : status === "parcial" ? "Parcialmente corrigida" : "Aguardando correção"}
+                        {/* Header */}
+                        <button
+                          onClick={() => setExpandedEntrega(isExpanded ? null : entrega.id)}
+                          aria-expanded={isExpanded}
+                          className="flex min-h-[4.5rem] w-full items-center gap-3 p-4 text-left transition-colors hover:bg-muted/40"
+                        >
+                          <UserAvatar nome={entrega.profiles?.nome} size="md" />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="truncate font-bold text-foreground">{entrega.profiles?.nome || "Aluno"}</p>
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                              <span>
+                                {entrega.entregue_em ? format(new Date(entrega.entregue_em), "dd/MM/yyyy HH:mm") : "—"}
+                              </span>
+                              <span className="font-bold tabular-nums text-foreground">
+                                {entrega.pontuacao_total ?? 0}/{maxPontos} pts
+                              </span>
+                            </p>
+                            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold sm:hidden ${st.cls}`}>
+                              <st.Icon className="h-3 w-3" />
+                              {st.label}
+                            </span>
+                          </div>
+                          <span className={`hidden shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold sm:inline-flex ${st.cls}`}>
+                            <st.Icon className="h-3.5 w-3.5" />
+                            {st.label}
                           </span>
-                          {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
-                        </div>
-                      </button>
+                          <ChevronDown
+                            className={`h-5 w-5 shrink-0 text-muted-foreground transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                          />
+                        </button>
 
-                      {/* Expanded content */}
-                      {isExpanded && (
-                        <div className="border-t border-border px-4 py-4 space-y-4">
-                          {entrega.respostas.map((r, idx) => {
-                            const q = r.questoes;
-                            if (!q) return null;
-                            const isAberta = q.tipo === "aberta";
-                            const c = correcoes[r.id];
+                        {/* Expanded content */}
+                        {isExpanded && (
+                          <div className="space-y-3 border-t border-border/70 bg-muted/30 p-3 sm:p-4">
+                            {entrega.respostas.map((r, idx) => {
+                              const q = r.questoes;
+                              if (!q) return null;
+                              const isAberta = q.tipo === "aberta";
+                              const c = correcoes[r.id];
 
-                            return (
-                              <div key={r.id} className="rounded-lg border border-border p-3 space-y-2">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2">
-                                    <span className="text-xs font-bold text-muted-foreground mt-0.5">Q{idx + 1}</span>
-                                    <div>
-                                      <p className="text-sm font-medium">{q.enunciado}</p>
-                                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                                        {q.tipo === "multipla_escolha" ? "Múltipla escolha" : q.tipo === "lacuna" ? "Lacuna" : "Aberta"}
+                              return (
+                                <div key={r.id} className="space-y-3 rounded-xl border border-border/70 bg-card p-3 sm:p-4">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="flex min-w-0 items-start gap-2.5">
+                                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-xs font-extrabold text-primary">
+                                        {idx + 1}
                                       </span>
+                                      <div className="min-w-0 space-y-1">
+                                        <p className="text-sm font-semibold text-foreground">{q.enunciado}</p>
+                                        <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                                          {tipoLabel(q.tipo)}
+                                        </span>
+                                      </div>
                                     </div>
+                                    {!isAberta && (
+                                      <span
+                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
+                                          r.correta ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
+                                        }`}
+                                        aria-label={r.correta ? "Correta" : "Incorreta"}
+                                      >
+                                        {r.correta ? <Check className="h-4 w-4" strokeWidth={3} /> : <X className="h-4 w-4" strokeWidth={3} />}
+                                      </span>
+                                    )}
                                   </div>
+
+                                  {/* Student answer */}
+                                  <div className="rounded-lg bg-muted/60 px-3 py-2.5">
+                                    <p className="mb-0.5 text-xs font-semibold text-muted-foreground">Resposta do aluno</p>
+                                    <p className="whitespace-pre-wrap break-words text-sm text-foreground">
+                                      {r.resposta_texto || <span className="italic text-muted-foreground">Sem resposta</span>}
+                                    </p>
+                                  </div>
+
+                                  {/* Objective: read-only result */}
                                   {!isAberta && (
-                                    <span className={`shrink-0 ${r.correta ? "text-success" : "text-destructive"}`}>
-                                      {r.correta ? <Check className="h-4 w-4" /> : <X className="h-4 w-4" />}
-                                    </span>
+                                    <p className="text-xs font-bold tabular-nums text-muted-foreground">
+                                      {r.pontos_obtidos}/{q.pontos} pts
+                                    </p>
                                   )}
-                                </div>
 
-                                {/* Student answer */}
-                                <div className="rounded-md bg-muted/50 px-3 py-2">
-                                  <p className="text-xs text-muted-foreground mb-0.5">Resposta do aluno:</p>
-                                  <p className="text-sm">{r.resposta_texto || <span className="italic text-muted-foreground">Sem resposta</span>}</p>
-                                </div>
-
-                                {/* Objective: read-only result */}
-                                {!isAberta && (
-                                  <p className="text-xs text-muted-foreground">
-                                    {r.pontos_obtidos}/{q.pontos} pts
-                                  </p>
-                                )}
-
-                                {/* Open question: correction form */}
-                                {isAberta && c && (
-                                  <div className="space-y-2 pt-1">
-                                    <div className="flex items-center gap-2">
-                                      <label className="text-xs font-medium text-muted-foreground">Pontuação:</label>
-                                      <input
-                                        type="number"
-                                        min={0}
-                                        max={q.pontos}
-                                        value={c.pontos}
-                                        onChange={(e) => updateCorrecao(r.id, "pontos", e.target.value)}
-                                        className="w-16 rounded-md border border-input bg-background px-2 py-1 text-sm"
+                                  {/* Open question: correction form */}
+                                  {isAberta && c && (
+                                    <div className="space-y-3 border-t border-dashed border-border pt-3">
+                                      <div className="flex items-center gap-2">
+                                        <label htmlFor={`pontos-${r.id}`} className="fluenco-label">
+                                          Pontuação
+                                        </label>
+                                        <input
+                                          id={`pontos-${r.id}`}
+                                          type="number"
+                                          inputMode="numeric"
+                                          min={0}
+                                          max={q.pontos}
+                                          value={c.pontos}
+                                          onChange={(e) => updateCorrecao(r.id, "pontos", e.target.value)}
+                                          className="fluenco-input h-11 w-20 px-3 text-center font-bold"
+                                          disabled={c.saving}
+                                        />
+                                        <span className="text-sm text-muted-foreground">/ {q.pontos} pts</span>
+                                      </div>
+                                      <textarea
+                                        placeholder="Escreva um comentário para o aluno (opcional)"
+                                        aria-label="Comentário para o aluno"
+                                        value={c.feedback}
+                                        onChange={(e) => updateCorrecao(r.id, "feedback", e.target.value)}
+                                        rows={3}
+                                        className="fluenco-input h-auto min-h-[5.5rem] resize-y py-3"
                                         disabled={c.saving}
                                       />
-                                      <span className="text-xs text-muted-foreground">/ {q.pontos} pts</span>
+                                      <button
+                                        onClick={() => salvarCorrecao(r, entrega.id, entrega.aluno_id)}
+                                        disabled={c.pontos === "" || c.saving}
+                                        className={`btn w-full sm:w-auto ${c.saved ? "bg-success/10 text-success" : "btn-accent"}`}
+                                      >
+                                        {c.saving ? (
+                                          <>
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                            Salvando...
+                                          </>
+                                        ) : c.saved ? (
+                                          <>
+                                            <Check className="h-4 w-4" strokeWidth={3} />
+                                            Salvo
+                                          </>
+                                        ) : (
+                                          "Salvar correção"
+                                        )}
+                                      </button>
                                     </div>
-                                    <textarea
-                                      placeholder="Escreva um comentário para o aluno (opcional)"
-                                      value={c.feedback}
-                                      onChange={(e) => updateCorrecao(r.id, "feedback", e.target.value)}
-                                      rows={3}
-                                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground resize-none"
-                                      disabled={c.saving}
-                                    />
-                                    <button
-                                      onClick={() => salvarCorrecao(r, entrega.id, entrega.aluno_id)}
-                                      disabled={c.pontos === "" || c.saving}
-                                      className={`rounded-lg px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                                        c.saved
-                                          ? "bg-success/10 text-success"
-                                          : "bg-accent text-accent-foreground hover:bg-accent-hover"
-                                      }`}
-                                    >
-                                      {c.saving ? (
-                                        <span className="inline-flex items-center gap-1">
-                                          <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                                          Salvando...
-                                        </span>
-                                      ) : c.saved ? (
-                                        "✓ Salvo"
-                                      ) : (
-                                        "Salvar correção"
-                                      )}
-                                    </button>
-                                  </div>
-                                )}
+                                  )}
 
-                                {/* Show existing feedback for already corrected */}
-                                {isAberta && c && !c.dirty && r.feedback_professor && r.correta !== null && (
-                                  <div className="rounded-md bg-primary/5 px-3 py-2">
-                                    <p className="text-xs text-muted-foreground mb-0.5">Feedback anterior:</p>
-                                    <p className="text-sm">{r.feedback_professor}</p>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+                                  {/* Show existing feedback for already corrected */}
+                                  {isAberta && c && !c.dirty && r.feedback_professor && r.correta !== null && (
+                                    <div className="rounded-lg border-l-4 border-primary bg-primary-soft px-3 py-2.5">
+                                      <p className="mb-0.5 text-xs font-semibold text-muted-foreground">Feedback anterior</p>
+                                      <p className="whitespace-pre-wrap break-words text-sm text-foreground">{r.feedback_professor}</p>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
             )}
 
             {/* Students who didn't submit */}
             {naoEntregaram.length > 0 && (
               <section className="space-y-3">
-                <h2 className="text-base font-bold">Não entregaram</h2>
-                <div className="fluenco-card divide-y divide-border p-0">
+                <SectionHeader title="Não entregaram" icon={<UserX className="h-5 w-5" />} />
+                <ul className="fluenco-card divide-y divide-border/70 p-0 sm:p-0">
                   {naoEntregaram.map((aluno) => (
-                    <div key={aluno.id} className="flex items-center justify-between px-4 py-3">
-                      <p className="text-sm">{aluno.nome}</p>
+                    <li key={aluno.id} className="flex min-h-14 items-center justify-between gap-3 px-4 py-2.5">
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <UserAvatar nome={aluno.nome} size="sm" />
+                        <span className="truncate text-sm font-medium text-foreground">{aluno.nome}</span>
+                      </span>
                       <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
                           prazoPassou ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {prazoPassou ? "Não entregou" : "Pendente"}
                       </span>
-                    </div>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </section>
             )}
           </>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 };
 

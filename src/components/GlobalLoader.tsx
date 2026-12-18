@@ -1,15 +1,22 @@
-import flameLogo from "@/assets/fluenco-flame.png";
+import { LogoMark, Wordmark } from "@/components/brand/Logo";
 
 const GlobalLoader = () => {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-6">
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white p-2 shadow-sm">
-        <img src={flameLogo} alt="Fluenco" className="h-full w-full object-contain" />
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-5 bg-background" role="status" aria-live="polite">
+      <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-card p-3 shadow-lift">
+        <LogoMark className="h-full w-full animate-flicker" />
       </span>
-      <h1 className="text-4xl font-extrabold tracking-tight text-primary animate-pulse-soft">
-        Fluen<span className="text-accent">co</span>
-      </h1>
-      <div className="h-6 w-6 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      <Wordmark className="text-4xl" />
+      <div className="flex gap-1.5" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <span
+            key={i}
+            className="h-2 w-2 animate-pulse-soft rounded-full bg-primary"
+            style={{ animationDelay: `${i * 200}ms`, animationDuration: "1s" }}
+          />
+        ))}
+      </div>
+      <span className="sr-only">Carregando…</span>
     </div>
   );
 };

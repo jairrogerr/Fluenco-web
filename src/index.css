@@ -2,8 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
+/*
+ * Fluenco — design tokens
+ * Identidade: azul royal #1B3F8B (primary) + âmbar #F5A623 (accent).
+ * Tipografia: Plus Jakarta Sans (carregada em index.html).
+ * Documentação: docs/ai-context/07-design-system.md
+ */
 @layer base {
   :root {
     --background: 224 33% 97%;
@@ -31,31 +35,38 @@
     --destructive-foreground: 0 0% 100%;
 
     --border: 224 30% 90%;
-    --input: 224 30% 90%;
+    --input: 224 30% 88%;
     --ring: 221 66% 33%;
 
-    --radius: 0.75rem;
+    --radius: 0.875rem;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
+    --sidebar-background: 0 0% 100%;
+    --sidebar-foreground: 240 33% 14%;
     --sidebar-primary: 221 66% 33%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
+    --sidebar-accent: 224 50% 95%;
+    --sidebar-accent-foreground: 221 66% 33%;
     --sidebar-border: 224 30% 90%;
     --sidebar-ring: 221 66% 33%;
 
-    --success: 142 71% 45%;
+    --success: 142 71% 40%;
     --success-foreground: 0 0% 100%;
     --warning: 37 90% 55%;
     --warning-foreground: 240 33% 14%;
 
     --primary-hover: 221 65% 25%;
+    --primary-deep: 223 72% 19%;
+    --primary-soft: 224 60% 95%;
     --accent-hover: 33 77% 47%;
+    --accent-soft: 40 95% 93%;
     --streak-bg: 40 95% 93%;
-    --streak-text: 33 77% 47%;
+    --streak-text: 30 80% 38%;
     --francs-bg: 224 50% 94%;
     --francs-text: 221 66% 33%;
+
+    /* Alturas de navegação usadas para espaçamento seguro */
+    --topbar-h: 3.5rem;
+    --bottomnav-h: 4.25rem;
   }
 }
 
@@ -64,13 +75,124 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring/60 ring-offset-2 ring-offset-background;
+  }
+
+  /* Evita o zoom automático do iOS ao focar campos (fonte < 16px). */
+  @media (max-width: 639px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
+  /* Superfície padrão de cartão */
   .fluenco-card {
-    @apply bg-card rounded-xl border border-border p-4;
+    @apply rounded-2xl border border-border/70 bg-card p-4 shadow-soft sm:p-5;
+  }
+
+  /* Campo de formulário padrão */
+  .fluenco-input {
+    @apply flex h-12 w-full rounded-xl border border-input bg-card px-4 text-sm text-foreground shadow-sm transition-colors placeholder:text-muted-foreground/80 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .fluenco-label {
+    @apply text-sm font-semibold text-foreground;
+  }
+
+  /* Botões */
+  .btn {
+    @apply inline-flex min-h-11 select-none items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-sm {
+    @apply min-h-9 rounded-lg px-3.5 text-xs;
+  }
+  .btn-lg {
+    @apply min-h-12 px-6 text-base;
+  }
+  .btn-primary {
+    @apply bg-primary text-primary-foreground shadow-[0_2px_0_0_hsl(var(--primary-deep))] hover:bg-primary-hover;
+  }
+  .btn-accent {
+    @apply bg-accent text-accent-foreground shadow-[0_2px_0_0_hsl(var(--accent-hover))] hover:bg-accent-hover;
+  }
+  .btn-soft {
+    @apply bg-primary-soft text-primary hover:bg-primary/15;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-foreground hover:bg-muted;
+  }
+  .btn-muted {
+    @apply bg-muted text-foreground hover:bg-muted/70;
+  }
+  .btn-success {
+    @apply bg-success text-success-foreground;
+  }
+
+  /* Fundo com gradiente da marca */
+  .bg-brand {
+    background-image: radial-gradient(120% 120% at 100% 0%, hsl(221 60% 45% / 0.9) 0%, transparent 55%),
+      linear-gradient(160deg, hsl(var(--primary)) 0%, hsl(var(--primary-deep)) 100%);
+  }
+
+  .bg-dots {
+    background-image: radial-gradient(hsl(0 0% 100% / 0.12) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .text-gradient-brand {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(221 60% 48%) 100%);
+  }
+}
+
+@layer utilities {
+  .pt-safe {
+    padding-top: env(safe-area-inset-top);
+  }
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Espaço inferior para conteúdo acima da barra de navegação do celular */
+  .pb-nav {
+    padding-bottom: calc(var(--bottomnav-h) + env(safe-area-inset-bottom) + 1.5rem);
+  }
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }

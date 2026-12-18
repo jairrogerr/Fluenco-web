@@ -23,17 +23,17 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center">
-          <span className="text-6xl mb-4" role="img" aria-label="Erro">
+        <div className="flex min-h-dvh flex-col items-center justify-center bg-background p-6 text-center">
+          <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-accent-soft text-5xl" role="img" aria-label="Erro">
             😕
           </span>
-          <h2 className="text-2xl font-bold text-foreground mb-2">Algo deu errado</h2>
+          <h2 className="mb-2 text-2xl font-extrabold text-foreground">Algo deu errado</h2>
           <p className="text-sm text-muted-foreground max-w-sm mb-6">
             Tente recarregar a página. Se o problema persistir, avise sua professora.
           </p>
           <button
             onClick={() => (window.location.href = "/")}
-            className="rounded-lg bg-primary px-6 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
+            className="btn btn-primary"
           >
             Recarregar
           </button>

@@ -18,9 +18,12 @@ const StreakResetModal = ({ open, onOpenChange, streakAnterior }: Props) => {
   const navigate = useNavigate();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+      <DialogContent className="max-w-sm rounded-3xl">
         <DialogHeader>
-          <DialogTitle className="text-center text-xl">Seu streak foi zerado 😔</DialogTitle>
+          <div className="mx-auto mb-2 flex h-16 w-16 items-center justify-center rounded-2xl bg-accent-soft text-4xl grayscale-[40%]" aria-hidden="true">
+            🔥
+          </div>
+          <DialogTitle className="text-center text-xl font-extrabold">Seu streak foi zerado</DialogTitle>
           <DialogDescription className="text-center pt-2">
             Você não completou nenhuma lição ontem e seu streak de{" "}
             <span className="font-bold text-foreground">{streakAnterior} dias</span> foi perdido.
@@ -33,13 +36,13 @@ const StreakResetModal = ({ open, onOpenChange, streakAnterior }: Props) => {
               onOpenChange(false);
               navigate("/aluno/licoes");
             }}
-            className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover transition-colors"
+            className="btn btn-primary w-full"
           >
             Começar agora
           </button>
           <button
             onClick={() => onOpenChange(false)}
-            className="w-full rounded-lg bg-muted px-4 py-2.5 text-sm font-medium text-foreground hover:bg-muted/70 transition-colors"
+            className="btn btn-ghost w-full"
           >
             Fechar
           </button>

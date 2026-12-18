@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import Header from "@/components/Header";
-import ProgressBar from "@/components/ProgressBar";
+import { ArrowRight, Home, Sparkles } from "lucide-react";
+import FocusLayout from "@/components/layout/FocusLayout";
+import { LessonCover } from "@/components/brand/Illustrations";
+import { EmptyState, StatPill } from "@/components/app/kit";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { atualizarStreak } from "@/lib/licao-utils";
@@ -12,6 +15,14 @@ import FaseDialogo from "@/components/licao/FaseDialogo";
 import FaseMultiplaEscolha from "@/components/licao/FaseMultiplaEscolha";
 import FaseLacuna from "@/components/licao/FaseLacuna";
 import FaseDesafioFinal from "@/components/licao/FaseDesafioFinal";
+
+/** Rótulos amigáveis de cada tipo de fase (somente exibição). */
+const FASE_INFO: Record<string, { label: string; emoji: string }> = {
+  dialogo: { label: "Diálogo", emoji: "💬" },
+  multipla_escolha: { label: "Múltipla escolha", emoji: "✅" },
+  lacuna: { label: "Complete a frase", emoji: "✍️" },
+  desafio_final: { label: "Desafio final", emoji: "🏆" },
+};
 
 const StudentLesson = () => {
   const { id } = useParams<{ id: string }>();
@@ -176,91 +187,110 @@ const StudentLesson = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-6 max-w-lg space-y-4">
-          <Skeleton className="h-6 w-1/2" />
-          <Skeleton className="h-2 w-full" />
-          <Skeleton className="h-64 w-full rounded-xl" />
-        </main>
-      </div>
+      <FocusLayout closeTo="/aluno/licoes" width="sm" title={<Skeleton className="h-4 w-32" />} progress={0}>
+        <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-14 w-20 rounded-xl" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-4 w-36" />
+            </div>
+          </div>
+          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-14 w-full rounded-2xl" />
+          <Skeleton className="h-14 w-full rounded-2xl" />
+        </div>
+      </FocusLayout>
     );
   }
 
   if (notFound || !lesson) {
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-10 max-w-md text-center space-y-4">
-          <p className="text-sm text-muted-foreground">Lição não encontrada.</p>
-          <button
-            onClick={() => navigate("/aluno")}
-            className="h-11 px-6 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
-          >
-            Voltar
-          </button>
-        </main>
-      </div>
+      <FocusLayout closeTo="/aluno" width="sm" title="Lição">
+        <EmptyState
+          emoji="🧭"
+          title="Lição não encontrada"
+          description="Esta lição não existe ou foi removida. Volte e escolha outra para continuar praticando."
+          action={
+            <button onClick={() => navigate("/aluno")} className="btn btn-primary btn-lg w-full sm:w-auto">
+              Voltar
+            </button>
+          }
+        />
+      </FocusLayout>
     );
   }
 
   if (cenarioConcluido) {
     if (levelUp) {
       return (
-        <div className="min-h-screen bg-background">
-          <Header />
-          <main className="container py-10 max-w-md text-center space-y-6">
-            <div className="text-6xl">🎊</div>
-            {levelUp.to ? (
-              <>
-                <h1 className="text-2xl font-bold text-foreground">Você subiu de nível!</h1>
-                <div className="fluenco-card space-y-2">
-                  <p className="text-sm text-muted-foreground">Nível anterior</p>
-                  <p className="text-2xl font-bold text-muted-foreground">{levelUp.from}</p>
-                  <p className="text-3xl">→</p>
-                  <p className="text-sm text-muted-foreground">Novo nível</p>
-                  <p className="text-4xl font-extrabold text-accent">{levelUp.to}</p>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Novas lições já estão disponíveis para você.
-                </p>
-              </>
-            ) : (
-              <>
-                <h1 className="text-2xl font-bold text-foreground">Parabéns! 🏆</h1>
-                <p className="text-sm text-muted-foreground">
-                  Você concluiu todas as lições do Fluenco — chegou ao nível C2!
-                </p>
-              </>
-            )}
-            <button
-              onClick={() => navigate("/aluno/licoes")}
-              className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
-            >
+        <FocusLayout
+          closeTo="/aluno/licoes"
+          width="sm"
+          title={lesson.title}
+          subtitle="Lição concluída"
+          progress={100}
+          footer={
+            <button onClick={() => navigate("/aluno/licoes")} className="btn btn-primary btn-lg w-full">
               Continuar
+              <ArrowRight className="h-5 w-5" />
             </button>
-          </main>
-        </div>
+          }
+        >
+          <div className="space-y-6 text-center animate-fade-up">
+            <div className="relative overflow-hidden rounded-3xl bg-brand px-6 pb-8 pt-10 text-white shadow-lift">
+              <div className="bg-dots absolute inset-0 opacity-70" aria-hidden="true" />
+              <div className="relative space-y-4">
+                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white/10 text-6xl ring-8 ring-white/5 animate-pop-in">
+                  🎊
+                </div>
+                {levelUp.to ? (
+                  <>
+                    <h1 className="text-2xl font-extrabold sm:text-3xl">Você subiu de nível!</h1>
+                    <div className="flex items-center justify-center gap-4">
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-white/70">Nível anterior</p>
+                        <p className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10 text-2xl font-extrabold text-white/80">
+                          {levelUp.from}
+                        </p>
+                      </div>
+                      <ArrowRight className="mt-5 h-7 w-7 text-accent" />
+                      <div className="space-y-1">
+                        <p className="text-xs font-semibold text-white/70">Novo nível</p>
+                        <p className="flex h-16 w-16 items-center justify-center rounded-2xl bg-accent text-3xl font-extrabold text-accent-foreground shadow-lift animate-pop-in">
+                          {levelUp.to}
+                        </p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h1 className="text-2xl font-extrabold sm:text-3xl">Parabéns! 🏆</h1>
+                    <p className="text-sm text-white/80">
+                      Você concluiu todas as lições do Fluenco — chegou ao nível C2!
+                    </p>
+                  </>
+                )}
+              </div>
+            </div>
+            {levelUp.to && (
+              <p className="text-sm text-muted-foreground">Novas lições já estão disponíveis para você.</p>
+            )}
+          </div>
+        </FocusLayout>
       );
     }
+
     return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <main className="container py-10 max-w-md text-center space-y-6">
-          <div className="text-6xl">🎉</div>
-          <h1 className="text-2xl font-bold text-foreground">Cenário concluído!</h1>
-          <p className="text-lg font-semibold text-primary">{lesson.title}</p>
-
-          <div className="fluenco-card space-y-3">
-            <p className="text-4xl font-bold text-accent">+{francsAcumulados}</p>
-            <p className="text-sm text-muted-foreground">Francs ganhos no cenário</p>
-          </div>
-
-          <div className="inline-flex items-center gap-2 rounded-full border-2 border-accent bg-accent/10 px-4 py-2 text-sm font-bold text-accent">
-            🏅 {lesson.title} — Completo ✓
-          </div>
-
-          <div className="space-y-2">
+      <FocusLayout
+        closeTo="/aluno/licoes"
+        width="sm"
+        title={lesson.title}
+        subtitle="Cenário concluído"
+        progress={100}
+        footer={
+          <div className="flex flex-col gap-2 sm:flex-row-reverse">
             {proximoId && (
               <button
                 onClick={() => {
@@ -269,78 +299,156 @@ const StudentLesson = () => {
                   setFrancsAcumulados(0);
                   setFaseIndex(0);
                 }}
-                className="w-full h-11 rounded-lg bg-primary text-primary-foreground font-semibold text-sm hover:bg-primary-hover transition-colors"
+                className="btn btn-primary btn-lg w-full sm:flex-1"
               >
-                Próximo cenário →
+                Próximo cenário
+                <ArrowRight className="h-5 w-5" />
               </button>
             )}
-            <button
-              onClick={() => navigate("/aluno")}
-              className="w-full h-11 rounded-lg bg-muted text-foreground font-semibold text-sm hover:bg-muted/70 transition-colors"
-            >
+            <button onClick={() => navigate("/aluno")} className="btn btn-muted btn-lg w-full sm:flex-1">
+              <Home className="h-5 w-5" />
               Voltar ao início
             </button>
           </div>
-        </main>
-      </div>
+        }
+      >
+        <div className="space-y-5 text-center animate-fade-up">
+          {/* Capa ilustrada */}
+          <div className="relative overflow-hidden rounded-3xl shadow-lift">
+            <LessonCover lessonId={lesson.id} title={lesson.title} className="h-36 w-full sm:h-44" />
+            <div className="absolute inset-0 bg-gradient-to-t from-primary-deep/85 via-primary-deep/20 to-transparent" />
+            <span className="absolute right-4 top-3 text-4xl animate-float" aria-hidden="true">
+              🎉
+            </span>
+            <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-left text-white">
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Lição {lesson.level}</p>
+                <p className="truncate text-xl font-extrabold">{lesson.title}</p>
+              </div>
+              {lesson.icon && (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-2xl backdrop-blur">
+                  {lesson.icon}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Cenário concluído!</h1>
+            <p className="text-sm text-muted-foreground">Você completou todas as fases. Magnifique!</p>
+          </div>
+
+          {/* Francs ganhos */}
+          <div className="fluenco-card relative overflow-hidden">
+            <Sparkles className="absolute left-4 top-4 h-5 w-5 text-accent animate-pulse-soft" aria-hidden="true" />
+            <Sparkles className="absolute bottom-4 right-4 h-4 w-4 text-accent animate-pulse-soft" aria-hidden="true" />
+            <div className="space-y-2 py-2">
+              <p className="text-5xl font-extrabold tabular-nums text-accent-hover animate-pop-in">+{francsAcumulados}</p>
+              <p className="text-sm font-semibold text-muted-foreground">
+                <span aria-hidden="true">💰 </span>Francs ganhos neste cenário
+              </p>
+            </div>
+          </div>
+
+          <div className="inline-flex max-w-full items-center gap-2 rounded-full border-2 border-accent bg-accent-soft px-4 py-2 text-sm font-bold text-streak-text">
+            <span aria-hidden="true">🏅</span>
+            <span className="truncate">{lesson.title} — Completo ✓</span>
+          </div>
+        </div>
+      </FocusLayout>
     );
   }
 
   const fase = lesson.phases[faseIndex];
   const progresso = (faseIndex / lesson.phases.length) * 100;
+  const info = FASE_INFO[fase.type] ?? { label: "Atividade", emoji: "📘" };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header
-        rightContent={
-          <button
-            onClick={() => navigate("/aluno")}
-            className="text-sm text-primary-foreground/80 hover:text-primary-foreground"
-          >
-            ← Sair
-          </button>
-        }
-      />
-
-      <main className="container py-6 max-w-lg space-y-6">
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="font-semibold text-foreground">{lesson.title}</span>
-            <span className="text-xs text-muted-foreground">
-              Fase {faseIndex + 1}/{lesson.phases.length}
-            </span>
+    <FocusLayout
+      closeTo="/aluno/licoes"
+      closeLabel="Sair da lição"
+      width="sm"
+      title={lesson.title}
+      subtitle={`Fase ${faseIndex + 1} de ${lesson.phases.length} · ${info.label}`}
+      progress={progresso}
+      right={<StatPill kind="francs" value={francsAcumulados} size="sm" />}
+      className="pb-56"
+    >
+      <div key={`${lesson.id}-${faseIndex}`} className="space-y-5 animate-fade-up">
+        {/* Cabeçalho da fase */}
+        <div className="flex items-center gap-3">
+          <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl shadow-soft">
+            <LessonCover lessonId={lesson.id} className="h-full w-full" />
           </div>
-          <ProgressBar value={progresso} />
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-accent-hover">
+              Fase {faseIndex + 1} de {lesson.phases.length}
+            </p>
+            <p className="flex items-center gap-1.5 truncate text-lg font-extrabold text-foreground">
+              <span aria-hidden="true">{info.emoji}</span>
+              {info.label}
+            </p>
+          </div>
+          <div className="hidden gap-1 sm:flex" aria-hidden="true">
+            {lesson.phases.map((_, i) => (
+              <span
+                key={i}
+                className={cn(
+                  "h-2.5 w-2.5 rounded-full",
+                  i < faseIndex ? "bg-accent" : i === faseIndex ? "bg-primary" : "bg-muted",
+                )}
+              />
+            ))}
+          </div>
         </div>
 
-        <div className="fluenco-card">
-          {fase.type === "dialogo" && (
-            <FaseDialogo conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
-          )}
-          {fase.type === "multipla_escolha" && (
-            <FaseMultiplaEscolha conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
-          )}
-          {fase.type === "lacuna" && (
-            <FaseLacuna conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
-          )}
-          {fase.type === "desafio_final" && (
-            <FaseDesafioFinal conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
-          )}
-        </div>
-      </main>
+        {fase.type === "dialogo" && (
+          <FaseDialogo conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
+        )}
+        {fase.type === "multipla_escolha" && (
+          <FaseMultiplaEscolha conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
+        )}
+        {fase.type === "lacuna" && (
+          <FaseLacuna conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
+        )}
+        {fase.type === "desafio_final" && (
+          <FaseDesafioFinal conteudo={fase.conteudo} onConcluido={handleFaseConcluida} />
+        )}
+      </div>
 
       {transicao && (
-        <div className="fixed inset-0 z-50 bg-primary flex items-center justify-center animate-in fade-in duration-200">
-          <div className="text-center space-y-4">
-            <div className="text-7xl animate-in zoom-in duration-500">⭐</div>
-            <p className="text-5xl font-extrabold text-accent">+{transicao.francs} Francs</p>
-            <p className="text-lg font-semibold text-primary-foreground">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-brand p-6 animate-in fade-in duration-200"
+          role="status"
+          aria-live="assertive"
+        >
+          <div className="bg-dots absolute inset-0 opacity-70" aria-hidden="true" />
+          <div className="relative space-y-5 text-center">
+            <div className="mx-auto flex h-28 w-28 items-center justify-center rounded-full bg-white/10 text-7xl ring-8 ring-white/5 animate-pop-in">
+              ⭐
+            </div>
+            <p className="text-sm font-bold uppercase tracking-[0.18em] text-white/75">
               Fase {transicao.faseNum} concluída!
             </p>
+            <div className="space-y-1 animate-pop-in [animation-delay:150ms]">
+              <p className="text-6xl font-extrabold tabular-nums text-accent">+{transicao.francs}</p>
+              <p className="text-lg font-bold text-white">Francs</p>
+            </div>
+            <div className="flex justify-center gap-2" aria-hidden="true">
+              {lesson.phases.map((_, i) => (
+                <span
+                  key={i}
+                  className={cn(
+                    "h-3 w-3 rounded-full transition-colors",
+                    i < transicao.faseNum ? "bg-accent" : "bg-white/20",
+                  )}
+                />
+              ))}
+            </div>
           </div>
         </div>
       )}
-    </div>
+    </FocusLayout>
   );
 };
 

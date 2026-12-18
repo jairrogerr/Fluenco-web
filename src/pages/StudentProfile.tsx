@@ -1,14 +1,17 @@
 import { useEffect, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Header from "@/components/Header";
-import StudentBottomNav from "@/components/StudentBottomNav";
+import { Award, BookOpen, ChevronRight, History, LogOut, Lock, Palette } from "lucide-react";
+import AppShell from "@/components/layout/AppShell";
+import { EmptyState, SectionHeader, UserAvatar } from "@/components/app/kit";
+import ProgressBar from "@/components/ProgressBar";
+import { LessonCover } from "@/components/brand/Illustrations";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { molduraClasses, getSemanaInicio } from "@/lib/ranking-utils";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { getSemanaInicio } from "@/lib/ranking-utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { lessons, getLessonById } from "@/data/lessons";
+import { getLessonById } from "@/data/lessons";
 import { fetchBadges, checkStreakBadges } from "@/lib/badges";
 
 interface Entrega {
@@ -114,10 +117,6 @@ const StudentProfile = () => {
     fetchData();
   }, [fetchData]);
 
-  const initials = profile?.nome
-    ? profile.nome.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
-    : "?";
-
   const handleLogout = async () => {
     await signOut();
     navigate("/login");
@@ -125,199 +124,208 @@ const StudentProfile = () => {
 
   const historicoExibido = verTodas ? historico : historico.slice(0, 5);
 
+  const conquistadas = badges.filter((b) => b.earned).length;
+
+  const stats = [
+    { emoji: "🔥", value: profile?.streak ?? 0, label: "Streak (dias)", cls: "bg-streak-bg text-streak-text" },
+    { emoji: "💰", value: profile?.francs ?? 0, label: "Francs", cls: "bg-francs-bg text-francs-text" },
+    { emoji: "🏆", value: rankingPos ? `#${rankingPos}` : "-", label: "Ranking", cls: "bg-accent-soft text-streak-text" },
+    { emoji: "🛡️", value: profile?.protecoes_streak ?? 0, label: "Proteções", cls: "bg-muted text-foreground" },
+  ];
+
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <Header
-        rightContent={
-          <button
-            onClick={handleLogout}
-            className="text-sm text-primary-foreground/80 hover:text-primary-foreground transition-colors"
-          >
-            Sair
-          </button>
-        }
-      />
-      <main className="container py-6 space-y-6 max-w-2xl">
+    <AppShell width="lg">
+      <div className="space-y-6">
         {/* Identidade */}
-        <section className="fluenco-card flex flex-col sm:flex-row items-center gap-4">
-          <div
-            className={`h-20 w-20 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-3xl ${molduraClasses(
-              profile?.moldura_equipada
-            )}`}
-          >
-            {profile?.avatar_equipado || initials}
+        <section className="relative overflow-hidden rounded-3xl border border-border/70 bg-card shadow-soft animate-fade-up">
+          <div className="relative h-24 bg-brand sm:h-28">
+            <div className="bg-dots absolute inset-0 opacity-60" aria-hidden="true" />
+            <div className="absolute -right-10 -top-10 h-36 w-36 rounded-full border-[6px] border-accent/60" aria-hidden="true" />
           </div>
-          <div className="flex-1 text-center sm:text-left">
-            <h1 className="text-xl font-bold text-foreground">{profile?.nome}</h1>
-            {turmaNome && (
-              <span className="inline-block mt-1 rounded-full bg-primary/10 text-primary text-xs font-semibold px-2.5 py-0.5">
-                {turmaNome}
-              </span>
-            )}
+          <div className="flex flex-col items-center gap-3 px-5 pb-5 text-center sm:flex-row sm:items-end sm:gap-5 sm:text-left">
+            <UserAvatar
+              nome={profile?.nome}
+              avatar={profile?.avatar_equipado}
+              moldura={profile?.moldura_equipada}
+              size="xl"
+              className="relative z-10 -mt-12 border-4 border-card bg-primary-soft sm:-mt-14"
+            />
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <h1 className="truncate text-2xl font-extrabold tracking-tight text-foreground">{profile?.nome}</h1>
+              <div className="flex flex-wrap justify-center gap-1.5 sm:justify-start">
+                {turmaNome && (
+                  <span className="rounded-full bg-primary-soft px-2.5 py-1 text-xs font-bold text-primary">{turmaNome}</span>
+                )}
+                {profile?.current_level && (
+                  <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-streak-text">
+                    Nível {profile.current_level}
+                  </span>
+                )}
+              </div>
+            </div>
+            <Link to="/aluno/loja" className="btn btn-sm btn-soft w-full sm:w-auto">
+              <Palette className="h-4 w-4" />
+              Personalizar
+            </Link>
           </div>
         </section>
 
         {/* Estatísticas rápidas */}
-        <section className="grid grid-cols-3 gap-2">
-          <div className="fluenco-card text-center">
-            <p className="text-2xl">🔥</p>
-            <p className="text-lg font-bold text-foreground">{profile?.streak ?? 0}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Dias</p>
-          </div>
-          <div className="fluenco-card text-center">
-            <p className="text-2xl">💰</p>
-            <p className="text-lg font-bold text-foreground">{profile?.francs ?? 0}</p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Francs</p>
-          </div>
-          <div className="fluenco-card text-center">
-            <p className="text-2xl">🏆</p>
-            <p className="text-lg font-bold text-foreground">
-              {rankingPos ? `#${rankingPos}` : "-"}
-            </p>
-            <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Ranking</p>
-          </div>
+        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {stats.map((st) => (
+            <div key={st.label} className="fluenco-card flex items-center gap-3 p-3 sm:p-4">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl ${st.cls}`} aria-hidden="true">
+                {st.emoji}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xl font-extrabold tabular-nums leading-tight text-foreground">{st.value}</p>
+                <p className="truncate text-[11px] font-semibold text-muted-foreground">{st.label}</p>
+              </div>
+            </div>
+          ))}
         </section>
 
         {/* Conquistas */}
         <section className="space-y-3">
-          <h2 className="text-lg font-bold text-foreground">Conquistas</h2>
-          <TooltipProvider delayDuration={150}>
-            <div className="grid grid-cols-4 gap-3">
+          <SectionHeader
+            title={
+              <>
+                Conquistas
+                {badges.length > 0 && (
+                  <span className="text-sm font-bold text-muted-foreground">
+                    {conquistadas}/{badges.length}
+                  </span>
+                )}
+              </>
+            }
+            icon={<Award className="h-5 w-5" />}
+          />
+          {loading && badges.length === 0 ? (
+            <Skeleton className="h-28 w-full rounded-2xl" />
+          ) : (
+            <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
               {badges.map((b) => (
-                <Tooltip key={b.id}>
-                  <TooltipTrigger asChild>
+                <Popover key={b.id}>
+                  <PopoverTrigger asChild>
                     <button
                       type="button"
-                      className={`fluenco-card aspect-square flex flex-col items-center justify-center p-2 transition-all ${
+                      aria-label={`${b.title}${b.earned ? "" : " (bloqueada)"}`}
+                      className={`relative flex aspect-square flex-col items-center justify-center gap-1 rounded-2xl border p-1.5 transition-all ${
                         b.earned
-                          ? "bg-card hover:scale-105"
-                          : "grayscale opacity-40 hover:opacity-60"
+                          ? "border-accent/40 bg-gradient-to-b from-accent-soft to-card shadow-soft hover:-translate-y-0.5"
+                          : "border-border bg-muted/40 opacity-60 grayscale hover:opacity-80"
                       }`}
                     >
                       <span className="text-2xl sm:text-3xl">{b.icon}</span>
-                      <span className="text-[9px] font-semibold text-foreground mt-1 text-center leading-tight">
-                        {b.title}
-                      </span>
+                      <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight text-foreground">{b.title}</span>
+                      {!b.earned && <Lock className="absolute right-1.5 top-1.5 h-3 w-3 text-muted-foreground" />}
                     </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="top" className="max-w-[200px] text-xs">
-                    <p className="font-semibold">{b.title}</p>
-                    <p className="text-muted-foreground">{b.description}</p>
-                    {!b.earned && (
-                      <p className="text-[10px] mt-1 text-accent">🔒 Ainda não desbloqueado</p>
-                    )}
-                  </TooltipContent>
-                </Tooltip>
-              ))}
-            </div>
-          </TooltipProvider>
-        </section>
-
-        {/* Progresso cenários */}
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-foreground">Progresso nos cenários</h2>
-          {loading ? (
-            <Skeleton className="h-24 w-full rounded-xl" />
-          ) : progresso.length === 0 ? (
-            <div className="fluenco-card text-center py-6">
-              <p className="text-sm text-muted-foreground">
-                Comece um cenário para ver seu progresso aqui.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {progresso.map((p) => {
-                const pct =
-                  p.totalFases && p.totalFases > 0
-                    ? (p.phase_index / p.totalFases) * 100
-                    : 0;
-                return (
-                  <Link
-                    key={p.lesson_id}
-                    to={`/aluno/licao/${p.lesson_id}`}
-                    className="fluenco-card block hover:border-primary/40 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-3 mb-2">
-                      <p className="font-semibold text-sm text-foreground">
-                        🗺️ {p.titulo}
-                      </p>
-                      {p.completed && (
-                        <span className="rounded-full bg-success/15 text-success text-[10px] font-bold px-2 py-0.5">
-                          Concluído ✓
-                        </span>
-                      )}
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full bg-primary transition-all"
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-muted-foreground text-right mt-1">
-                      Fase {p.phase_index} de {p.totalFases}
+                  </PopoverTrigger>
+                  <PopoverContent side="top" className="w-56 rounded-2xl text-sm">
+                    <p className="font-bold">
+                      {b.icon} {b.title}
                     </p>
-                  </Link>
-                );
-              })}
+                    <p className="mt-1 text-xs text-muted-foreground">{b.description}</p>
+                    <p className={`mt-2 text-xs font-bold ${b.earned ? "text-success" : "text-accent-hover"}`}>
+                      {b.earned ? "✓ Desbloqueada" : "🔒 Ainda não desbloqueada"}
+                    </p>
+                  </PopoverContent>
+                </Popover>
+              ))}
             </div>
           )}
         </section>
 
-        {/* Histórico */}
-        <section className="space-y-3">
-          <h2 className="text-lg font-bold text-foreground">Histórico de atividades</h2>
-          {loading ? (
-            <Skeleton className="h-24 w-full rounded-xl" />
-          ) : historico.length === 0 ? (
-            <div className="fluenco-card text-center py-6">
-              <p className="text-sm text-muted-foreground">
-                Você ainda não entregou nenhuma atividade.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="fluenco-card divide-y divide-border">
-                {historicoExibido.map((h) => (
-                  <div
-                    key={h.id}
-                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium text-sm text-foreground truncate">
-                        {h.atividades?.titulo ?? "Atividade"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {h.entregue_em
-                          ? format(new Date(h.entregue_em), "dd/MM/yyyy")
-                          : "Em andamento"}
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
+        <div className="grid gap-6 lg:grid-cols-2">
+          {/* Progresso cenários */}
+          <section className="space-y-3">
+            <SectionHeader title="Progresso nos cenários" icon={<BookOpen className="h-5 w-5" />} linkTo="/aluno/licoes" />
+            {loading ? (
+              <Skeleton className="h-24 w-full rounded-2xl" />
+            ) : progresso.length === 0 ? (
+              <EmptyState compact emoji="🗺️" title="Nenhum cenário iniciado" description="Comece um cenário para ver seu progresso aqui." />
+            ) : (
+              <ul className="space-y-2.5">
+                {progresso.map((p) => {
+                  const pct = p.totalFases && p.totalFases > 0 ? (p.phase_index / p.totalFases) * 100 : 0;
+                  return (
+                    <li key={p.lesson_id}>
+                      <Link
+                        to={`/aluno/licao/${p.lesson_id}`}
+                        className="group flex items-center gap-3 rounded-2xl border border-border/70 bg-card p-3 shadow-soft transition-all hover:border-primary/30 hover:shadow-lift"
+                      >
+                        <div className="h-14 w-16 shrink-0 overflow-hidden rounded-xl">
+                          <LessonCover lessonId={p.lesson_id} className="h-full w-full" />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="truncate text-sm font-bold text-foreground">{p.titulo}</p>
+                            {p.completed && (
+                              <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-bold text-success">
+                                Concluído ✓
+                              </span>
+                            )}
+                          </div>
+                          <ProgressBar value={pct} tone={p.completed ? "success" : "primary"} />
+                          <p className="text-[11px] font-semibold text-muted-foreground">
+                            Fase {p.phase_index} de {p.totalFases}
+                          </p>
+                        </div>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* Histórico */}
+          <section className="space-y-3">
+            <SectionHeader title="Histórico de atividades" icon={<History className="h-5 w-5" />} />
+            {loading ? (
+              <Skeleton className="h-24 w-full rounded-2xl" />
+            ) : historico.length === 0 ? (
+              <EmptyState compact emoji="📝" title="Nenhuma entrega ainda" description="Você ainda não entregou nenhuma atividade." />
+            ) : (
+              <>
+                <ul className="fluenco-card divide-y divide-border p-0 sm:p-0">
+                  {historicoExibido.map((h) => (
+                    <li key={h.id} className="flex min-h-16 items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">{h.atividades?.titulo ?? "Atividade"}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {h.entregue_em ? format(new Date(h.entregue_em), "dd/MM/yyyy") : "Em andamento"}
+                        </p>
+                      </div>
                       {h.pontuacao_total !== null ? (
-                        <span className="text-sm font-bold text-primary">
+                        <span className="shrink-0 rounded-full bg-primary-soft px-2.5 py-1 text-sm font-bold text-primary">
                           {h.pontuacao_total} pts
                         </span>
                       ) : (
-                        <span className="text-xs text-muted-foreground">Aguardando</span>
+                        <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                          Aguardando
+                        </span>
                       )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {historico.length > 5 && (
-                <button
-                  onClick={() => setVerTodas((v) => !v)}
-                  className="w-full text-xs font-semibold text-primary hover:underline py-2"
-                >
-                  {verTodas ? "Mostrar menos" : `Ver todas (${historico.length})`}
-                </button>
-              )}
-            </>
-          )}
-        </section>
-      </main>
-      <StudentBottomNav />
-    </div>
+                    </li>
+                  ))}
+                </ul>
+                {historico.length > 5 && (
+                  <button onClick={() => setVerTodas((v) => !v)} className="btn btn-sm btn-ghost w-full text-primary">
+                    {verTodas ? "Mostrar menos" : `Ver todas (${historico.length})`}
+                  </button>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+
+        <button onClick={handleLogout} className="btn btn-ghost w-full border border-border text-destructive hover:bg-destructive/10 lg:hidden">
+          <LogOut className="h-4 w-4" />
+          Sair da conta
+        </button>
+      </div>
+    </AppShell>
   );
 };
 
